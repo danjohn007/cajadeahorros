@@ -119,7 +119,7 @@ def run(spark):
             F.round("cuota_salario", 3).alias("cuota_salario"),
             "puntaje_riesgo",
         )
-        .orderBy(F.desc("puntaje_riesgo"))
+        .orderBy(F.desc("puntaje_riesgo"), F.desc("saldo_vencido"), "numero_credito")
         .limit(100)
     )
     save(riesgo, "mora_top_riesgo")
