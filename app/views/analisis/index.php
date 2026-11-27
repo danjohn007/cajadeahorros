@@ -298,85 +298,31 @@
 const analysisParams = {
     'comportamiento_pago': {
         title: 'Comportamiento de Pago',
+        note: 'Puntualidad de las cuotas ya vencidas. Deja las fechas vacías para ver todo el historial.',
         fields: [
-            {
-                name: 'fecha_inicio',
-                label: 'Fecha Inicio',
-                type: 'date',
-                required: true
-            },
-            {
-                name: 'fecha_fin',
-                label: 'Fecha Fin',
-                type: 'date',
-                required: true
-            },
-            {
-                name: 'tipo_credito',
-                label: 'Tipo de Crédito',
-                type: 'select',
-                options: ['Todos', 'Personal', 'Automotriz', 'Hipotecario'],
-                required: false
-            }
+            { name: 'fecha_inicio', label: 'Desde (mes de vencimiento)', type: 'date' },
+            { name: 'fecha_fin', label: 'Hasta (mes de vencimiento)', type: 'date' }
         ]
     },
     'prediccion_morosidad': {
         title: 'Predicción de Morosidad',
+        note: 'Índice de riesgo de 0 a 1 por crédito vigente, según días de mora, historial de atrasos y carga cuota/salario.',
         fields: [
-            {
-                name: 'dias_anticipacion',
-                label: 'Días de Anticipación',
-                type: 'number',
-                value: 30,
-                required: true
-            },
-            {
-                name: 'umbral_probabilidad',
-                label: 'Umbral de Probabilidad',
-                type: 'number',
-                step: '0.1',
-                min: '0',
-                max: '1',
-                value: 0.7,
-                required: true
-            }
+            { name: 'umbral_riesgo', label: 'Mostrar créditos con índice desde', type: 'number',
+              step: '0.05', min: '0', max: '1', value: 0.5, required: true }
         ]
     },
     'segmentacion_socios': {
         title: 'Segmentación de Socios',
-        fields: [
-            {
-                name: 'num_clusters',
-                label: 'Número de Clusters',
-                type: 'number',
-                value: 5,
-                min: '2',
-                max: '10',
-                required: true
-            }
-        ]
+        note: 'Cada socio se asigna a un segmento por reglas (mora, antigüedad, crédito, ahorro). No requiere parámetros.',
+        fields: []
     },
     'analisis_cartera': {
         title: 'Análisis de Cartera',
-        fields: [
-            {
-                name: 'fecha_corte',
-                label: 'Fecha de Corte',
-                type: 'date',
-                value: '<?= date('Y-m-d') ?>',
-                required: true
-            },
-            {
-                name: 'incluir_historico',
-                label: 'Incluir Histórico',
-                type: 'checkbox',
-                value: '1',
-                checked: true
-            }
-        ]
+        note: 'Resumen de la cartera vigente, su morosidad y la distribución por plazo. No requiere parámetros.',
+        fields: []
     }
 };
-
 function openAnalysisModal(tipo) {
     const modal = document.getElementById('analysisModal');
     const modalTitle = document.getElementById('modalTitle');
@@ -394,7 +340,8 @@ function openAnalysisModal(tipo) {
     tipoInput.value = tipo;
     
     // Build form fields
-    parametrosContainer.innerHTML = config.fields.map(field => {
+    const nota = config.note ? `<p class="text-sm text-gray-600 bg-gray-50 rounded-lg p-3">${config.note}</p>` : '';
+    parametrosContainer.innerHTML = nota + config.fields.map(field => {
         let fieldHtml = `<div>`;
         fieldHtml += `<label class="block text-sm font-medium text-gray-700 mb-1">${field.label}${field.required ? ' *' : ''}</label>`;
         

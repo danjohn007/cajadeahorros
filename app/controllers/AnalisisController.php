@@ -67,11 +67,23 @@ class AnalisisController extends Controller {
         } catch (Exception $e) {
             $error = 'No se pudo leer analytics_resultados. ¿Aplicaste database/update_v2.15.sql?';
         }
+
+        $nombres = [];
+        try {
+            $numeros = array_merge(
+                array_column($resultados['mora_top_riesgo'] ?? [], 'numero_socio'),
+                array_column($resultados['modelo_prediccion_morosidad']['socios_en_riesgo'] ?? [], 'numero_socio')
+            );
+            $nombres = $this->nombresSocios($numeros);
+        } catch (Exception $e) {
+            // Sin nombres se muestra solo el número de socio
+        }
         
         $this->view('analisis/panel', [
             'pageTitle' => 'Panel de Analítica',
             'resultados' => $resultados,
             'generadoEn' => $generadoEn,
+            'nombres' => $nombres,
             'error' => $error
         ]);
     }
@@ -94,30 +106,20 @@ class AnalisisController extends Controller {
             case 'comportamiento_pago':
                 $parametros = [
                     'fecha_inicio' => $_POST['fecha_inicio'] ?? '',
-                    'fecha_fin' => $_POST['fecha_fin'] ?? '',
-                    'tipo_credito' => $_POST['tipo_credito'] ?? 'todos'
+                    'fecha_fin' => $_POST['fecha_fin'] ?? ''
                 ];
                 break;
                 
             case 'prediccion_morosidad':
                 $parametros = [
-                    'dias_anticipacion' => $_POST['dias_anticipacion'] ?? 30,
-                    'umbral_probabilidad' => $_POST['umbral_probabilidad'] ?? 0.7
+                    'umbral_riesgo' => $_POST['umbral_riesgo'] ?? 0.5
                 ];
                 break;
                 
             case 'segmentacion_socios':
-                $parametros = [
-                    'criterios' => $_POST['criterios'] ?? [],
-                    'num_clusters' => $_POST['num_clusters'] ?? 5
-                ];
-                break;
-                
             case 'analisis_cartera':
-                $parametros = [
-                    'fecha_corte' => $_POST['fecha_corte'] ?? date('Y-m-d'),
-                    'incluir_historico' => $_POST['incluir_historico'] ?? true
-                ];
+                // Sin parámetros: se calculan sobre toda la base
+                $parametros = [];
                 break;
         }
         
@@ -181,6 +183,15 @@ class AnalisisController extends Controller {
         // Decodificar JSON
         $analisis['parametros'] = json_decode($analisis['parametros'], true);
         $analisis['resultado'] = json_decode($analisis['resultado'], true);
+
+        // El análisis guarda solo el número de socio; el nombre se consulta al mostrarlo
+        if ($analisis['tipo_analisis'] === 'prediccion_morosidad' && !empty($analisis['resultado']['socios_en_riesgo'])) {
+            $nombres = $this->nombresSocios(array_column($analisis['resultado']['socios_en_riesgo'], 'numero_socio'));
+            foreach ($analisis['resultado']['socios_en_riesgo'] as &$socio) {
+                $socio['nombre'] = $nombres[$socio['numero_socio']] ?? $socio['numero_socio'];
+            }
+            unset($socio);
+        }
         
         $this->view('analisis/resultado', [
             'pageTitle' => 'Resultado de Análisis',
@@ -220,17 +231,29 @@ class AnalisisController extends Controller {
                 
                 $output = fopen('php://output', 'w');
                 
-                // Si el resultado tiene un formato de tabla
-                if (isset($resultado['data']) && is_array($resultado['data']) && count($resultado['data']) > 0) {
-                    // Escribir encabezados
-                    fputcsv($output, array_keys($resultado['data'][0]));
-                    
-                    // Escribir datos
-                    foreach ($resultado['data'] as $row) {
-                        fputcsv($output, $row);
+                fwrite($output, "\xEF\xBB\xBF"); // BOM para que Excel lea bien los acentos
+
+                // Primera lista de filas que tenga el resultado
+                $filas = null;
+                foreach (['socios_en_riesgo', 'tendencias', 'clusters', 'distribucion_plazos', 'data'] as $clave) {
+                    if (!empty($resultado[$clave]) && is_array($resultado[$clave])) {
+                        $filas = $resultado[$clave];
+                        break;
                     }
                 }
-                
+
+                if ($filas) {
+                    fputcsv($output, array_keys($filas[0]));
+                    foreach ($filas as $fila) {
+                        fputcsv($output, $fila);
+                    }
+                } else {
+                    // Resumen clave-valor (métricas o resumen de cartera)
+                    fputcsv($output, ['indicador', 'valor']);
+                    foreach (($resultado['resumen'] ?? $resultado['metricas'] ?? []) as $clave => $valor) {
+                        fputcsv($output, [$clave, $valor]);
+                    }
+                }
                 fclose($output);
                 break;
                 
@@ -345,9 +368,9 @@ class AnalisisController extends Controller {
         $apiUrl = getConfig('pyspark_api_url', 'http://localhost:5000');
         $apiToken = getConfig('pyspark_api_token', '');
         
-        // Si no está configurada la API, simular análisis
+        // Sin API remota configurada: usar los resultados que PySpark publicó en analytics_resultados
         if (empty($apiUrl) || $apiUrl === 'http://localhost:5000') {
-            return $this->simularAnalisis($tipoAnalisis, $parametros);
+            return $this->leerResultadoPublicado($tipoAnalisis, $parametros);
         }
         
         $startTime = microtime(true);
@@ -415,99 +438,93 @@ class AnalisisController extends Controller {
     }
     
     /**
-     * Simular análisis (para demostración sin PySpark)
+     * Lee el resultado que PySpark dejó en analytics_resultados (clave modelo_<tipo>)
+     * y aplica los filtros que se pueden resolver sin volver a ejecutar Spark.
      */
-    private function simularAnalisis($tipoAnalisis, $parametros) {
-        sleep(2); // Simular tiempo de procesamiento
-        
-        $data = [];
-        
-        switch ($tipoAnalisis) {
-            case 'comportamiento_pago':
-                $data = [
-                    'metricas' => [
-                        'tasa_pago_puntual' => 87.5,
-                        'tasa_pago_atrasado' => 10.2,
-                        'tasa_pago_muy_atrasado' => 2.3,
-                        'promedio_dias_atraso' => 4.5
-                    ],
-                    'tendencias' => [
-                        ['mes' => 'Enero', 'puntual' => 85, 'atrasado' => 12, 'muy_atrasado' => 3],
-                        ['mes' => 'Febrero', 'puntual' => 87, 'atrasado' => 11, 'muy_atrasado' => 2],
-                        ['mes' => 'Marzo', 'puntual' => 89, 'atrasado' => 9, 'muy_atrasado' => 2],
-                        ['mes' => 'Abril', 'puntual' => 90, 'atrasado' => 8, 'muy_atrasado' => 2]
-                    ]
-                ];
-                break;
-                
-            case 'prediccion_morosidad':
-                $data = [
-                    'socios_en_riesgo' => [
-                        ['numero_socio' => 'SOC-0001', 'nombre' => 'Juan García', 'probabilidad' => 0.85, 'monto_en_riesgo' => 25000],
-                        ['numero_socio' => 'SOC-0015', 'nombre' => 'María López', 'probabilidad' => 0.78, 'monto_en_riesgo' => 18000],
-                        ['numero_socio' => 'SOC-0032', 'nombre' => 'Pedro Martínez', 'probabilidad' => 0.72, 'monto_en_riesgo' => 32000]
-                    ],
-                    'total_monto_riesgo' => 75000,
-                    'factores_riesgo' => [
-                        'historial_pagos' => 0.4,
-                        'nivel_endeudamiento' => 0.3,
-                        'antiguedad' => 0.2,
-                        'estabilidad_laboral' => 0.1
-                    ]
-                ];
-                break;
-                
-            case 'segmentacion_socios':
-                $data = [
-                    'clusters' => [
-                        [
-                            'id' => 1,
-                            'nombre' => 'Ahorradores Activos',
-                            'tamaño' => 245,
-                            'caracteristicas' => 'Alto saldo promedio, movimientos frecuentes',
-                            'saldo_promedio' => 45000
-                        ],
-                        [
-                            'id' => 2,
-                            'nombre' => 'Deudores Responsables',
-                            'tamaño' => 189,
-                            'caracteristicas' => 'Créditos activos, pagos puntuales',
-                            'saldo_promedio' => 28000
-                        ],
-                        [
-                            'id' => 3,
-                            'nombre' => 'Socios Nuevos',
-                            'tamaño' => 76,
-                            'caracteristicas' => 'Menos de 6 meses, bajo saldo',
-                            'saldo_promedio' => 12000
-                        ]
-                    ]
-                ];
-                break;
-                
-            case 'analisis_cartera':
-                $data = [
-                    'resumen' => [
-                        'cartera_total' => 1250000,
-                        'cartera_vigente' => 1100000,
-                        'cartera_vencida' => 150000,
-                        'indice_morosidad' => 12.0,
-                        'promedio_tasa_interes' => 1.5
-                    ],
-                    'distribucion_plazos' => [
-                        ['plazo' => '6 meses', 'monto' => 250000, 'cantidad' => 45],
-                        ['plazo' => '12 meses', 'monto' => 450000, 'cantidad' => 78],
-                        ['plazo' => '24 meses', 'monto' => 350000, 'cantidad' => 52],
-                        ['plazo' => '36 meses', 'monto' => 200000, 'cantidad' => 28]
-                    ]
-                ];
-                break;
+    private function leerResultadoPublicado($tipoAnalisis, $parametros) {
+        $inicio = microtime(true);
+        $validos = ['comportamiento_pago', 'prediccion_morosidad', 'segmentacion_socios', 'analisis_cartera'];
+        if (!in_array($tipoAnalisis, $validos, true)) {
+            return ['success' => false, 'error' => 'Tipo de análisis no válido'];
         }
-        
-        return [
-            'success' => true,
-            'data' => $data,
-            'tiempo_ejecucion' => 2
-        ];
+
+        try {
+            $fila = $this->db->fetch(
+                "SELECT datos, generado_en FROM analytics_resultados WHERE clave = :clave",
+                ['clave' => 'modelo_' . $tipoAnalisis]
+            );
+        } catch (Exception $e) {
+            return ['success' => false, 'error' => 'No se pudo leer analytics_resultados. ¿Aplicaste database/update_v2.15.sql?'];
+        }
+
+        if (!$fila) {
+            return ['success' => false, 'error' => 'Todavía no hay resultados de PySpark para este análisis. Ejecuta "python run_all.py --publicar" en la carpeta analytics.'];
+        }
+
+        $data = json_decode($fila['datos'], true);
+        if (!is_array($data)) {
+            return ['success' => false, 'error' => 'El resultado publicado está dañado. Vuelve a ejecutar PySpark.'];
+        }
+
+        $data = $this->aplicarParametros($tipoAnalisis, $data, $parametros);
+        $data['generado_en'] = $fila['generado_en'];
+
+        return ['success' => true, 'data' => $data, 'tiempo_ejecucion' => round(microtime(true) - $inicio, 2)];
+    }
+
+    private function aplicarParametros($tipoAnalisis, array $data, array $parametros) {
+        if ($tipoAnalisis === 'prediccion_morosidad') {
+            $umbral = max(0, min(1, (float)($parametros['umbral_riesgo'] ?? 0.5)));
+            $data['socios_en_riesgo'] = array_values(array_filter(
+                $data['socios_en_riesgo'] ?? [],
+                fn($s) => ($s['indice_riesgo'] ?? 0) >= $umbral
+            ));
+            $data['total_monto_riesgo'] = array_sum(array_column($data['socios_en_riesgo'], 'monto_en_riesgo'));
+            $data['umbral_riesgo'] = $umbral;
+        }
+
+        if ($tipoAnalisis === 'comportamiento_pago') {
+            $desde = !empty($parametros['fecha_inicio']) ? substr($parametros['fecha_inicio'], 0, 7) : null;
+            $hasta = !empty($parametros['fecha_fin']) ? substr($parametros['fecha_fin'], 0, 7) : null;
+            if ($desde || $hasta) {
+                $meses = array_values(array_filter($data['tendencias'] ?? [], function ($t) use ($desde, $hasta) {
+                    return (!$desde || $t['mes'] >= $desde) && (!$hasta || $t['mes'] <= $hasta);
+                }));
+                $total = array_sum(array_column($meses, 'cuotas'));
+                $pct = fn($campo) => $total > 0 ? round(array_sum(array_column($meses, $campo)) / $total * 100, 1) : 0.0;
+                $data['tendencias'] = $meses;
+                $data['metricas'] = [
+                    'tasa_pago_puntual' => $pct('puntual_n'),
+                    'tasa_pago_atrasado' => $pct('atrasado_n'),
+                    'tasa_pago_muy_atrasado' => $pct('muy_atrasado_n'),
+                    // No se puede recalcular por periodo: solo existe el promedio global
+                    'promedio_dias_atraso' => null,
+                ];
+                $data['periodo'] = ['desde' => $desde, 'hasta' => $hasta];
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * Nombre completo de los socios a partir de su número (para mostrar junto a los resultados,
+     * sin sacar datos personales del análisis).
+     */
+    private function nombresSocios(array $numeros) {
+        $numeros = array_values(array_unique(array_filter($numeros)));
+        if (!$numeros) {
+            return [];
+        }
+        $marcas = implode(',', array_fill(0, count($numeros), '?'));
+        $filas = $this->db->fetchAll(
+            "SELECT numero_socio, nombre, apellido_paterno, apellido_materno FROM socios WHERE numero_socio IN ($marcas)",
+            $numeros
+        );
+        $mapa = [];
+        foreach ($filas as $f) {
+            $mapa[$f['numero_socio']] = trim(implode(' ', array_filter([$f['nombre'], $f['apellido_paterno'], $f['apellido_materno']])));
+        }
+        return $mapa;
     }
 }

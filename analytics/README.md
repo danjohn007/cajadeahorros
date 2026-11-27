@@ -15,7 +15,7 @@ Corren fuera de la app PHP y no modifican la base (solo lectura).
 # Desde la base MySQL (mismas variables que config/config.php)
 export DB_HOST=... DB_NAME=... DB_USER=... DB_PASS=...
 python run_all.py            # los tres análisis
-python run_all.py mora       # solo uno: mora | ahorro | creditos
+python run_all.py mora       # solo uno: mora | ahorro | creditos | modelos
 ```
 
 En PowerShell: `$env:DB_HOST="..."; $env:DB_NAME="..."; ...`
@@ -71,6 +71,25 @@ porque contiene datos de socios.
 | | `creditos_aprobacion_por_tipo` | Tasa de rechazo y días de resolución |
 | | `creditos_ingresos_mensuales` | Capital, intereses y mora cobrados por mes |
 | | `creditos_cartera_por_tipo` | Saldo vigente, ticket promedio, castigados y liquidados |
+
+## Los 4 análisis del módulo "Análisis de Datos"
+
+`python run_all.py --publicar modelos` calcula, con datos reales, los cuatro análisis que ofrece la pantalla
+**Análisis de Datos** (antes mostraban cifras de ejemplo escritas en el código):
+
+| Análisis | Clave publicada | Qué calcula |
+|---|---|---|
+| Comportamiento de pago | `modelo_comportamiento_pago` | % de cuotas puntuales, atrasadas (1-30 días) y muy atrasadas, por mes y por tipo de crédito |
+| Predicción de morosidad | `modelo_prediccion_morosidad` | Índice de riesgo 0-1 por crédito vigente |
+| Segmentación de socios | `modelo_segmentacion_socios` | Cada socio en un segmento: en mora, nuevo, deudor responsable, ahorrador activo o inactivo |
+| Análisis de cartera | `modelo_analisis_cartera` | Cartera total, al corriente y vencida, morosidad y distribución por plazo |
+
+El botón **Ejecutar** del sitio no corre Spark: toma el último resultado publicado y aplica los filtros que se pueden
+resolver al momento (rango de fechas en comportamiento de pago, umbral en predicción de morosidad).
+
+El **índice de riesgo** es una regla explicable, no un modelo entrenado: 45% días de mora actual (tope 90 días),
+35% proporción de cuotas pagadas con atraso y 20% carga cuota/salario (tope 40%). Con pocas decenas o cientos de
+créditos, un modelo estadístico daría cifras que parecen precisas sin serlo.
 
 ## Definiciones
 
