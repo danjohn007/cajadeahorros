@@ -323,6 +323,7 @@ $router->add('solicitudes-ingreso/rechazar/{id}', ['controller' => 'solicitudesI
 
 // Módulo de Análisis de Datos
 $router->add('analisis', ['controller' => 'analisis', 'action' => 'index']);
+$router->add('analisis/panel', ['controller' => 'analisis', 'action' => 'panel']);
 $router->add('analisis/ejecutar', ['controller' => 'analisis', 'action' => 'ejecutar']);
 $router->add('analisis/resultado/{id}', ['controller' => 'analisis', 'action' => 'resultado']);
 $router->add('analisis/exportar/{id}', ['controller' => 'analisis', 'action' => 'exportar']);

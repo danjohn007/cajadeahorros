@@ -30,6 +30,27 @@ python run_all.py
 Tablas que se leen: `creditos`, `amortizacion`, `tipos_credito`, `pagos_credito`, `socios`,
 `unidades_trabajo`, `cuentas_ahorro`, `movimientos_ahorro`.
 
+## Verlos en el sitio
+
+El panel **Análisis de Datos > Panel de analítica** (`/analisis/panel`, solo administrador y programador) lee los
+resultados de la tabla `analytics_resultados`. El sitio no ejecuta Spark: PySpark corre aparte y publica.
+
+1. Aplica `database/update_v2.15.sql` en la base (crea `analytics_resultados`).
+2. Crea un usuario para PySpark con solo lectura más escritura en esa tabla:
+   ```sql
+   GRANT SELECT ON <base>.* TO 'analytics'@'%';
+   GRANT INSERT, UPDATE ON <base>.analytics_resultados TO 'analytics'@'%';
+   ```
+3. Ejecuta con `--publicar`:
+   ```bash
+   python run_all.py --publicar
+   ```
+4. Para mantenerlo al día, prográmalo (por ejemplo cada noche) en la máquina donde corre Spark:
+   `0 2 * * * cd /ruta/analytics && python run_all.py --publicar`
+
+Si el hosting del sitio no tiene Python ni Java, corre los scripts desde otra máquina con acceso a la base de datos.
+El panel muestra la fecha de la última actualización.
+
 Los resultados quedan en `analytics/output/` (o en `ANALYTICS_OUTPUT_DIR`). Esa carpeta no se sube a git
 porque contiene datos de socios.
 

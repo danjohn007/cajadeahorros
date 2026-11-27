@@ -43,6 +43,39 @@ class AnalisisController extends Controller {
         ]);
     }
     
+    /**
+     * Panel de analítica: muestra los reportes que PySpark publicó en
+     * analytics_resultados (ver analytics/README.md). No ejecuta Spark.
+     */
+    public function panel() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+        
+        $resultados = [];
+        $generadoEn = null;
+        $error = null;
+        
+        try {
+            $filas = $this->db->fetchAll("SELECT clave, datos, generado_en FROM analytics_resultados");
+            foreach ($filas as $fila) {
+                $datos = json_decode($fila['datos'], true);
+                $resultados[$fila['clave']] = is_array($datos) ? $datos : [];
+                if ($generadoEn === null || $fila['generado_en'] > $generadoEn) {
+                    $generadoEn = $fila['generado_en'];
+                }
+            }
+        } catch (Exception $e) {
+            $error = 'No se pudo leer analytics_resultados. ¿Aplicaste database/update_v2.15.sql?';
+        }
+        
+        $this->view('analisis/panel', [
+            'pageTitle' => 'Panel de Analítica',
+            'resultados' => $resultados,
+            'generadoEn' => $generadoEn,
+            'error' => $error
+        ]);
+    }
+    
     public function ejecutar() {
         $this->requireAuth();
         $this->requireRole(['administrador', 'programador']);

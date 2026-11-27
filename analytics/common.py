@@ -60,10 +60,48 @@ def load_table(spark: SparkSession, table: str) -> DataFrame:
     )
 
 
+UPSERT_SQL = (
+    "INSERT INTO analytics_resultados (clave, datos, filas, generado_en) "
+    "VALUES (%s, %s, %s, NOW()) "
+    "ON DUPLICATE KEY UPDATE datos = VALUES(datos), filas = VALUES(filas), generado_en = VALUES(generado_en)"
+)
+
+
+def publish_enabled() -> bool:
+    return os.getenv("ANALYTICS_PUBLISH") == "1"
+
+
+def publish(name: str, datos_json: str, filas: int) -> None:
+    """Publica un reporte en la tabla analytics_resultados para que lo muestre el sitio."""
+    import mysql.connector  # se importa aqui para no exigirlo si solo se generan CSV
+
+    missing = [v for v in ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASS") if not os.getenv(v)]
+    if missing:
+        raise SystemExit("Para publicar faltan variables de entorno: " + ", ".join(missing))
+    conn = mysql.connector.connect(
+        host=os.environ["DB_HOST"],
+        port=int(os.getenv("DB_PORT", "3306")),
+        database=os.environ["DB_NAME"],
+        user=os.environ["DB_USER"],
+        password=os.environ["DB_PASS"],
+        charset="utf8mb4",
+    )
+    try:
+        cur = conn.cursor()
+        cur.execute(UPSERT_SQL, (name, datos_json, filas))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def save(df: DataFrame, name: str) -> Path:
-    """Guarda un resultado agregado (pequeno) como un solo CSV."""
+    """Guarda un resultado agregado (pequeno) como CSV y, si se pidio, lo publica en la base."""
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     path = OUTPUT_DIR / f"{name}.csv"
-    df.toPandas().to_csv(path, index=False, encoding="utf-8-sig")
+    pdf = df.toPandas()
+    pdf.to_csv(path, index=False, encoding="utf-8-sig")
     print(f"  -> {path}")
+    if publish_enabled():
+        publish(name, pdf.to_json(orient="records", force_ascii=False), len(pdf))
+        print(f"  -> publicado en analytics_resultados: {name}")
     return path
