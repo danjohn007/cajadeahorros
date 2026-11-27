@@ -49,7 +49,8 @@ abstract class Controller {
                            'bitacora', 'auth', 'api', 'membresias', 'crm', 'importar',
                            'financiero', 'auditoria', 'dispositivos', 'pago', 'cliente', 'kyc',
                            'escrow', 'buro', 'inversionistas', 'soporte', 'solicitudes-ingreso',
-                           'tesoreria', 'cnbv', 'analisis', 'politicas'];
+                           'tesoreria', 'cnbv', 'analisis', 'politicas',
+                           'solicitudes', 'dispersion', 'cobranza', 'productos-financieros', 'entidades'];
         
         $isAllowed = false;
         foreach ($allowedPrefixes as $prefix) {

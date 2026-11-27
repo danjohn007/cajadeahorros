@@ -197,6 +197,46 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
+                <?php if (isModuloEnabled('solicitudes', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/solicitudes" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'solicitudes') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-file-alt w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Solicitudes</span>
+                </a>
+                <?php endif; ?>
+                
+                <?php if (isModuloEnabled('dispersion', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/dispersion" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'dispersion') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-money-check-alt w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Dispersión</span>
+                </a>
+                <?php endif; ?>
+                
+                <?php if (isModuloEnabled('cobranza', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/cobranza" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cobranza') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-phone-volume w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Cobranza</span>
+                </a>
+                <?php endif; ?>
+                
+                <?php if (isModuloEnabled('productos-financieros', $modulosDeshabilitados, $_SESSION['user_role']) && in_array($_SESSION['user_role'], ['administrador', 'operativo', 'programador'])): ?>
+                <a href="<?= BASE_URL ?>/productos-financieros" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'productos-financieros') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-box-open w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Productos Financieros</span>
+                </a>
+                <?php endif; ?>
+                
+                <?php if (isModuloEnabled('entidades', $modulosDeshabilitados, $_SESSION['user_role']) && in_array($_SESSION['user_role'], ['administrador', 'operativo', 'programador'])): ?>
+                <a href="<?= BASE_URL ?>/entidades" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'entidades') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-building w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Entidades</span>
+                </a>
+                <?php endif; ?>
+                
                 <?php if (isModuloEnabled('reportes', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/reportes" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'reportes') !== false ? 'active' : '' ?>">

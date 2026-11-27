@@ -52,7 +52,6 @@ $router->add('creditos/ver/{id}', ['controller' => 'creditos', 'action' => 'ver'
 $router->add('creditos/autorizar/{id}', ['controller' => 'creditos', 'action' => 'autorizar']);
 $router->add('creditos/amortizacion/{id}', ['controller' => 'creditos', 'action' => 'amortizacion']);
 $router->add('creditos/pago/{id}', ['controller' => 'creditos', 'action' => 'pago']);
-$router->add('creditos/documentos/{id}', ['controller' => 'creditos', 'action' => 'documentos']);
 
 // Nómina y Descuentos
 $router->add('nomina', ['controller' => 'nomina', 'action' => 'index']);
@@ -61,7 +60,6 @@ $router->add('nomina/procesar/{id}', ['controller' => 'nomina', 'action' => 'pro
 $router->add('nomina/homonimias', ['controller' => 'nomina', 'action' => 'homonimias']);
 $router->add('nomina/resolver/{id}', ['controller' => 'nomina', 'action' => 'resolver']);
 $router->add('nomina/aplicar/{id}', ['controller' => 'nomina', 'action' => 'aplicar']);
-$router->add('nomina/historial', ['controller' => 'nomina', 'action' => 'historial']);
 
 // Cartera y Cobranza
 $router->add('cartera', ['controller' => 'cartera', 'action' => 'index']);
@@ -102,7 +100,6 @@ $router->add('bitacora', ['controller' => 'bitacora', 'action' => 'index']);
 // Membresías
 $router->add('membresias', ['controller' => 'membresias', 'action' => 'index']);
 $router->add('membresias/crear', ['controller' => 'membresias', 'action' => 'crear']);
-$router->add('membresias/editar/{id}', ['controller' => 'membresias', 'action' => 'editar']);
 $router->add('membresias/ver/{id}', ['controller' => 'membresias', 'action' => 'ver']);
 $router->add('membresias/renovar/{id}', ['controller' => 'membresias', 'action' => 'renovar']);
 $router->add('membresias/tipos', ['controller' => 'membresias', 'action' => 'tipos']);
@@ -121,7 +118,6 @@ $router->add('financiero/proveedor/{id}', ['controller' => 'financiero', 'action
 // Importar Clientes
 $router->add('importar', ['controller' => 'importar', 'action' => 'index']);
 $router->add('importar/clientes', ['controller' => 'importar', 'action' => 'clientes']);
-$router->add('importar/procesar/{id}', ['controller' => 'importar', 'action' => 'procesar']);
 $router->add('importar/historial', ['controller' => 'importar', 'action' => 'historial']);
 $router->add('importar/detalle/{id}', ['controller' => 'importar', 'action' => 'detalle']);
 $router->add('importar/plantilla', ['controller' => 'importar', 'action' => 'plantilla']);
