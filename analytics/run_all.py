@@ -1,6 +1,6 @@
 """Ejecuta los analisis.
 
-Uso: python run_all.py [--publicar] [mora] [ahorro] [creditos]
+Uso: python run_all.py [--publicar] [mora] [ahorro] [creditos] [modelos]
 
 --publicar  ademas de los CSV, guarda los resultados en la tabla analytics_resultados
             (requiere DB_HOST, DB_NAME, DB_USER, DB_PASS) para verlos en el sitio.
@@ -15,10 +15,16 @@ if "--publicar" in args:
 
 import analisis_ahorro  # noqa: E402  (importa despues de fijar el entorno)
 import analisis_creditos  # noqa: E402
+import analisis_modelos  # noqa: E402
 import analisis_mora  # noqa: E402
 from common import get_spark  # noqa: E402
 
-MODULOS = {"mora": analisis_mora, "ahorro": analisis_ahorro, "creditos": analisis_creditos}
+MODULOS = {
+    "mora": analisis_mora,
+    "ahorro": analisis_ahorro,
+    "creditos": analisis_creditos,
+    "modelos": analisis_modelos,
+}
 
 if __name__ == "__main__":
     elegidos = args or list(MODULOS)

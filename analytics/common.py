@@ -13,6 +13,7 @@ Es adecuado mientras las tablas quepan en memoria (decenas de miles a pocos mill
 import csv
 import datetime
 import decimal
+import json
 import os
 import shutil
 import sys
@@ -27,13 +28,13 @@ OUTPUT_DIR = Path(os.getenv("ANALYTICS_OUTPUT_DIR", Path(__file__).parent / "out
 # Tablas y columnas que leen los analisis. Solo se descargan estas columnas: asi no se traen
 # datos personales (RFC, CURP, domicilio, claves) que los analisis no usan.
 COLUMNAS = {
-    "creditos": ["id", "numero_credito", "socio_id", "tipo_credito_id", "monto_solicitado",
+    "creditos": ["id", "numero_credito", "socio_id", "tipo_credito_id", "plazo_meses", "monto_solicitado",
                  "monto_autorizado", "tasa_interes", "monto_cuota", "fecha_solicitud",
                  "fecha_autorizacion", "fecha_formalizacion", "saldo_actual", "estatus"],
-    "amortizacion": ["credito_id", "fecha_vencimiento", "monto_total", "monto_pagado", "estatus"],
+    "amortizacion": ["credito_id", "fecha_vencimiento", "monto_total", "monto_pagado", "fecha_pago", "estatus"],
     "tipos_credito": ["id", "nombre"],
     "pagos_credito": ["credito_id", "monto", "monto_capital", "monto_interes", "monto_mora", "fecha_pago"],
-    "socios": ["id", "numero_socio", "fecha_nacimiento", "genero", "unidad_trabajo_id", "salario_mensual"],
+    "socios": ["id", "numero_socio", "fecha_nacimiento", "genero", "unidad_trabajo_id", "salario_mensual", "fecha_alta"],
     "unidades_trabajo": ["id", "nombre"],
     "cuentas_ahorro": ["id", "socio_id", "saldo"],
     "movimientos_ahorro": ["cuenta_id", "tipo", "monto", "origen", "fecha"],
@@ -51,6 +52,8 @@ def get_spark(app_name: str = "caja-analytics") -> SparkSession:
         .config("spark.sql.session.timeZone", "America/Mexico_City")
         .config("spark.sql.shuffle.partitions", os.getenv("SPARK_SHUFFLE_PARTITIONS", "8"))
         .config("spark.ui.showConsoleProgress", "false")
+        # Con datos reales hay divisiones entre cero (cartera 0, saldo 0): deben dar NULL
+        .config("spark.sql.ansi.enabled", "false")
         # Java 18-23 bloquea una API que Hadoop necesita; con Java 17/21 no hace falta
         # pero tampoco estorba. En Java 24+ esta opcion deja de existir: usar 17 o 21.
         .config("spark.driver.extraJavaOptions", "-Djava.security.manager=allow")
@@ -186,5 +189,18 @@ def save(df: DataFrame, name: str) -> Path:
     print(f"  -> {path}")
     if publish_enabled():
         publish(name, pdf.to_json(orient="records", force_ascii=False), len(pdf))
+        print(f"  -> publicado en analytics_resultados: {name}")
+    return path
+
+
+def save_json(obj: dict, name: str) -> Path:
+    """Guarda un resultado estructurado (objeto) como JSON y, si se pidio, lo publica en la base."""
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUTPUT_DIR / f"{name}.json"
+    texto = json.dumps(obj, ensure_ascii=False, default=str, indent=2)
+    path.write_text(texto, encoding="utf-8")
+    print(f"  -> {path}")
+    if publish_enabled():
+        publish(name, json.dumps(obj, ensure_ascii=False, default=str), 1)
         print(f"  -> publicado en analytics_resultados: {name}")
     return path
