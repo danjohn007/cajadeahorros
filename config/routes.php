@@ -12,6 +12,7 @@ $router->add('auth/login', ['controller' => 'auth', 'action' => 'login']);
 $router->add('auth/logout', ['controller' => 'auth', 'action' => 'logout']);
 $router->add('auth/forgot-password', ['controller' => 'auth', 'action' => 'forgotPassword']);
 $router->add('auth/registro', ['controller' => 'auth', 'action' => 'registro']);
+$router->add('auth/solicitud-ingreso', ['controller' => 'auth', 'action' => 'solicitudIngreso']);
 
 // Portal del Cliente
 $router->add('cliente', ['controller' => 'cliente', 'action' => 'index']);
@@ -37,6 +38,9 @@ $router->add('socios/historial/{id}', ['controller' => 'socios', 'action' => 'hi
 $router->add('socios/buscar', ['controller' => 'socios', 'action' => 'buscar']);
 $router->add('socios/estado-cuenta/{id}', ['controller' => 'socios', 'action' => 'estadoCuenta']);
 
+// Completar perfil de socio pendiente (debe ir antes de rutas con {id} comodín)
+$router->add('socios/completar-perfil', ['controller' => 'sociosPendiente', 'action' => 'completarPerfil']);
+
 // Gestión de Ahorro
 $router->add('ahorro', ['controller' => 'ahorro', 'action' => 'index']);
 $router->add('ahorro/socio/{id}', ['controller' => 'ahorro', 'action' => 'socio']);
@@ -52,6 +56,12 @@ $router->add('creditos/ver/{id}', ['controller' => 'creditos', 'action' => 'ver'
 $router->add('creditos/autorizar/{id}', ['controller' => 'creditos', 'action' => 'autorizar']);
 $router->add('creditos/amortizacion/{id}', ['controller' => 'creditos', 'action' => 'amortizacion']);
 $router->add('creditos/pago/{id}', ['controller' => 'creditos', 'action' => 'pago']);
+$router->add('creditos/tipos', ['controller' => 'creditos', 'action' => 'tipos']);
+$router->add('creditos/solicitud-ingreso', ['controller' => 'creditos', 'action' => 'solicitudIngreso']);
+$router->add('creditos/constructor', ['controller' => 'creditos', 'action' => 'constructor']);
+$router->add('creditos/tipo/{id}/campos', ['controller' => 'creditos', 'action' => 'tipoCampos']);
+$router->add('creditos/tipo-crear', ['controller' => 'creditos', 'action' => 'tipoCrear']);
+$router->add('creditos/tipo-editar/{id}', ['controller' => 'creditos', 'action' => 'tipoEditar']);
 
 // Nómina y Descuentos
 $router->add('nomina', ['controller' => 'nomina', 'action' => 'index']);
@@ -96,6 +106,7 @@ $router->add('usuarios/perfil', ['controller' => 'usuarios', 'action' => 'perfil
 
 // Bitácora
 $router->add('bitacora', ['controller' => 'bitacora', 'action' => 'index']);
+$router->add('bitacora/imprimir', ['controller' => 'bitacora', 'action' => 'imprimir']);
 
 // Membresías
 $router->add('membresias', ['controller' => 'membresias', 'action' => 'index']);
@@ -115,12 +126,16 @@ $router->add('financiero/proveedores', ['controller' => 'financiero', 'action' =
 $router->add('financiero/proveedor', ['controller' => 'financiero', 'action' => 'proveedor']);
 $router->add('financiero/proveedor/{id}', ['controller' => 'financiero', 'action' => 'proveedor']);
 
-// Importar Clientes
+// Importaciones
 $router->add('importar', ['controller' => 'importar', 'action' => 'index']);
 $router->add('importar/clientes', ['controller' => 'importar', 'action' => 'clientes']);
+$router->add('importar/usuarios', ['controller' => 'importar', 'action' => 'usuarios']);
+$router->add('importar/transacciones', ['controller' => 'importar', 'action' => 'transacciones']);
+$router->add('importar/pagos', ['controller' => 'importar', 'action' => 'pagos']);
 $router->add('importar/historial', ['controller' => 'importar', 'action' => 'historial']);
 $router->add('importar/detalle/{id}', ['controller' => 'importar', 'action' => 'detalle']);
 $router->add('importar/plantilla', ['controller' => 'importar', 'action' => 'plantilla']);
+$router->add('importar/plantilla/{tipo}', ['controller' => 'importar', 'action' => 'plantilla']);
 
 // Auditoría (Logs extendidos)
 $router->add('auditoria', ['controller' => 'auditoria', 'action' => 'index']);
@@ -198,6 +213,9 @@ $router->add('inversionistas/inversion/{id}', ['controller' => 'inversionistas',
 $router->add('inversionistas/buscar', ['controller' => 'inversionistas', 'action' => 'buscar']);
 
 // API endpoints
+$router->add('api/buscarSocios', ['controller' => 'api', 'action' => 'buscarSocios']);
+$router->add('api/socio/{id}', ['controller' => 'api', 'action' => 'socio']);
+$router->add('api/socio/{id}/cuenta', ['controller' => 'api', 'action' => 'socioCuenta']);
 $router->add('api/socios/buscar', ['controller' => 'api', 'action' => 'buscarSocios']);
 $router->add('api/dashboard/stats', ['controller' => 'api', 'action' => 'dashboardStats']);
 $router->add('api/qr', ['controller' => 'api', 'action' => 'qr']);
@@ -205,6 +223,9 @@ $router->add('api/qr/masivo', ['controller' => 'api', 'action' => 'generarQRMasi
 $router->add('api/notificaciones', ['controller' => 'api', 'action' => 'notificaciones']);
 $router->add('api/notificaciones/marcarLeida/{id}', ['controller' => 'api', 'action' => 'marcarNotificacionLeida']);
 $router->add('api/notificaciones/marcarTodasLeidas', ['controller' => 'api', 'action' => 'marcarTodasNotificacionesLeidas']);
+$router->add('api/credito-campo/{id}', ['controller' => 'api', 'action' => 'creditoCampo']);
+$router->add('api/credito-campos-orden', ['controller' => 'api', 'action' => 'actualizarOrdenCampos']);
+$router->add('api/tipo-credito/{id}/campos', ['controller' => 'api', 'action' => 'tipoCreditoCampos']);
 
 // Página pública de Soporte Técnico
 $router->add('soporte', ['controller' => 'soporte', 'action' => 'index']);
@@ -293,3 +314,17 @@ $router->add('creditos/ejecutar-politicas/{id}', ['controller' => 'creditos', 'a
 $router->add('creditos/garantias-avales/{id}', ['controller' => 'creditos', 'action' => 'garantiasAvales']);
 $router->add('creditos/comite', ['controller' => 'creditos', 'action' => 'comite']);
 $router->add('creditos/rechazar/{id}', ['controller' => 'creditos', 'action' => 'rechazar']);
+
+// Solicitudes de Ingreso al Sistema (administrador)
+$router->add('solicitudes-ingreso', ['controller' => 'solicitudesIngreso', 'action' => 'index']);
+$router->add('solicitudes-ingreso/ver/{id}', ['controller' => 'solicitudesIngreso', 'action' => 'ver']);
+$router->add('solicitudes-ingreso/aprobar/{id}', ['controller' => 'solicitudesIngreso', 'action' => 'aprobar']);
+$router->add('solicitudes-ingreso/rechazar/{id}', ['controller' => 'solicitudesIngreso', 'action' => 'rechazar']);
+
+// Módulo de Análisis de Datos
+$router->add('analisis', ['controller' => 'analisis', 'action' => 'index']);
+$router->add('analisis/ejecutar', ['controller' => 'analisis', 'action' => 'ejecutar']);
+$router->add('analisis/resultado/{id}', ['controller' => 'analisis', 'action' => 'resultado']);
+$router->add('analisis/exportar/{id}', ['controller' => 'analisis', 'action' => 'exportar']);
+$router->add('analisis/historial', ['controller' => 'analisis', 'action' => 'historial']);
+$router->add('analisis/configuracion', ['controller' => 'analisis', 'action' => 'configuracion']);
