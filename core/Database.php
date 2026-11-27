@@ -64,6 +64,16 @@ class Database {
         foreach (array_keys($data) as $column) {
             $set[] = "{$column} = :{$column}";
         }
+        if (is_array($where)) {
+            // Forma abreviada: ['id' => 5] => "id = :w_id"
+            $conds = [];
+            $whereParams = [];
+            foreach ($where as $column => $value) {
+                $conds[] = "{$column} = :w_{$column}";
+                $whereParams["w_{$column}"] = $value;
+            }
+            $where = implode(' AND ', $conds);
+        }
         $sql = "UPDATE {$table} SET " . implode(', ', $set) . " WHERE {$where}";
         return $this->query($sql, array_merge($data, $whereParams));
     }

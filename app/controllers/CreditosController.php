@@ -1322,11 +1322,11 @@ class CreditosController extends Controller {
                     throw new Exception('Debe especificar el motivo del rechazo');
                 }
                 
-                $this->db->update('creditos', $id, [
+                $this->db->update('creditos', [
                     'estatus' => 'rechazado',
                     'motivo_rechazo' => $motivo_rechazo,
                     'fecha_rechazo' => date('Y-m-d')
-                ]);
+                ], 'id = :id', ['id' => $id]);
                 
                 $this->logAction(
                     'rechazar_credito',
