@@ -9,7 +9,7 @@ require_once CORE_PATH . '/Controller.php';
 class AuditoriaController extends Controller {
     
     public function index() {
-        $this->requireRole(['administrador']);
+        $this->requireRole(['administrador', 'auditoria', 'programador']);
         
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 20;
@@ -114,7 +114,7 @@ class AuditoriaController extends Controller {
     }
     
     public function logs() {
-        $this->requireRole(['administrador']);
+        $this->requireRole(['administrador', 'auditoria', 'programador']);
         
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 50;
@@ -180,7 +180,7 @@ class AuditoriaController extends Controller {
     }
     
     public function sesiones() {
-        $this->requireRole(['administrador']);
+        $this->requireRole(['administrador', 'auditoria', 'programador']);
         
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 50;
@@ -218,7 +218,7 @@ class AuditoriaController extends Controller {
     }
     
     public function cambios() {
-        $this->requireRole(['administrador']);
+        $this->requireRole(['administrador', 'auditoria', 'programador']);
         
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 50;

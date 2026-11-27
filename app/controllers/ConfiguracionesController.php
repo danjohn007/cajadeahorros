@@ -104,18 +104,28 @@ class ConfiguracionesController extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->validateCsrf();
             
-            // Save SMTP configuration
-            $smtpFields = ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_from_name', 'smtp_encryption', 'correo_sistema'];
+            // Save SMTP configuration without HTML escaping to preserve real credentials
+            $smtpConfig = [
+                'smtp_host' => trim((string)($_POST['smtp_host'] ?? '')),
+                'smtp_port' => trim((string)($_POST['smtp_port'] ?? '')),
+                'smtp_user' => trim((string)($_POST['smtp_user'] ?? '')),
+                'smtp_from_name' => trim((string)($_POST['smtp_from_name'] ?? '')),
+                'correo_sistema' => trim((string)($_POST['correo_sistema'] ?? ''))
+            ];
             
-            foreach ($smtpFields as $field) {
-                if (isset($_POST[$field])) {
-                    $this->guardarConfiguracion($field, $this->sanitize($_POST[$field]));
-                }
+            $smtpEncryption = $_POST['smtp_encryption'] ?? 'tls';
+            if (!in_array($smtpEncryption, ['tls', 'ssl', ''], true)) {
+                $smtpEncryption = 'tls';
+            }
+            $smtpConfig['smtp_encryption'] = $smtpEncryption;
+            
+            foreach ($smtpConfig as $field => $value) {
+                $this->guardarConfiguracion($field, $value);
             }
             
-            // Handle password separately (only update if provided)
-            if (!empty($_POST['smtp_password'])) {
-                $this->guardarConfiguracion('smtp_password', $this->sanitize($_POST['smtp_password']));
+            // Handle password separately (only update if provided, keep exact value)
+            if (isset($_POST['smtp_password']) && $_POST['smtp_password'] !== '') {
+                $this->guardarConfiguracion('smtp_password', (string)$_POST['smtp_password']);
             }
             
             // Clear config cache so changes take effect immediately
@@ -511,7 +521,7 @@ class ConfiguracionesController extends Controller {
     }
     
     public function modulos() {
-        $this->requireRole(['programador']);
+        $this->requireRole(['administrador', 'programador']);
         
         $success = '';
         $errors = [];
@@ -525,7 +535,11 @@ class ConfiguracionesController extends Controller {
             
             // Get disabled modules from checkboxes
             $modulosDeshabilitados = [];
-            $modulosPosibles = ['financiero', 'membresias', 'inversionistas', 'crm', 'kyc', 'escrow'];
+            $modulosPosibles = [
+                'dashboard', 'socios', 'ahorro', 'creditos', 'nomina', 'cartera', 
+                'reportes', 'tesoreria', 'cnbv', 'analisis',
+                'financiero', 'membresias', 'inversionistas', 'crm', 'kyc', 'escrow'
+            ];
             
             foreach ($modulosPosibles as $modulo) {
                 if (isset($_POST['deshabilitar_' . $modulo])) {
@@ -544,7 +558,7 @@ class ConfiguracionesController extends Controller {
             clearConfigCache();
             
             // Detailed logging of changes
-            $logMessage = 'Configuración de módulos especiales actualizada.';
+            $logMessage = 'Configuración de módulos del menú del sistema actualizada.';
             if (!empty($disabled)) {
                 $logMessage .= ' Deshabilitados: ' . implode(', ', $disabled) . '.';
             }
@@ -553,14 +567,14 @@ class ConfiguracionesController extends Controller {
             }
             
             $this->logAction('ACTUALIZAR_MODULOS', $logMessage, 'configuraciones', null);
-            $success = 'Configuración de módulos guardada exitosamente';
+            $success = 'Configuración del menú del sistema guardada exitosamente';
         }
         
         $config = $this->getConfiguraciones(['modulos_deshabilitados']);
         $modulosDeshabilitados = json_decode($config['modulos_deshabilitados'] ?: '[]', true) ?: [];
         
         $this->view('configuraciones/modulos', [
-            'pageTitle' => 'Módulos Especiales',
+            'pageTitle' => 'Menú del Sistema',
             'modulosDeshabilitados' => $modulosDeshabilitados,
             'success' => $success,
             'errors' => $errors

@@ -114,6 +114,11 @@ $whatsappNumero = getConfig('chatbot_whatsapp_numero', '');
                 <a href="<?= BASE_URL ?>/auth/registro" class="text-blue-600 hover:text-blue-800 font-medium ml-1">
                     Regístrate aquí
                 </a>
+                <div class="mt-3">
+                    <a href="<?= BASE_URL ?>/auth/solicitud-ingreso" class="inline-flex items-center px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm">
+                        <i class="fas fa-file-signature mr-2"></i> Solicitar Ingreso al Sistema de Ahorro
+                    </a>
+                </div>
             </div>
         </div>
         

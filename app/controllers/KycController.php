@@ -179,7 +179,7 @@ class KycController extends Controller {
         $verificacion = $this->db->fetch(
             "SELECT k.*, s.numero_socio, s.nombre, s.apellido_paterno, s.apellido_materno,
                     s.rfc, s.curp, s.telefono, s.email, s.direccion, s.colonia, s.municipio,
-                    s.estado, s.codigo_postal, s.fecha_nacimiento, s.genero,
+                    s.estado_domicilio AS estado, s.codigo_postal, s.fecha_nacimiento, s.genero,
                     u.nombre as verificado_nombre
              FROM kyc_verificaciones k
              JOIN socios s ON k.socio_id = s.id

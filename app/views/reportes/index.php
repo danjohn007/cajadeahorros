@@ -11,7 +11,8 @@
 </div>
 
 <!-- Tablero Ejecutivo -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div class="grid grid-cols-1 md:grid-cols-2 <?= $isSocioUser ? 'lg:grid-cols-3' : 'lg:grid-cols-4' ?> gap-6 mb-8">
+    <?php if (!$isSocioUser): ?>
     <!-- Socios -->
     <div class="bg-white rounded-lg shadow-md p-6">
         <div class="flex items-center justify-between mb-4">
@@ -29,6 +30,7 @@
             <?= number_format($indicadores['socios']['nuevos_mes']) ?> nuevos este mes
         </p>
     </div>
+    <?php endif; ?>
     
     <!-- Ahorro -->
     <div class="bg-white rounded-lg shadow-md p-6">
@@ -40,11 +42,11 @@
                 Ver detalle <i class="fas fa-arrow-right ml-1"></i>
             </a>
         </div>
-        <h3 class="text-gray-500 text-sm font-medium">Saldo Total Ahorro</h3>
-        <p class="text-3xl font-bold text-gray-800">$<?= number_format($indicadores['ahorro']['saldo_total'], 2) ?></p>
+        <h3 class="text-gray-500 text-sm font-medium"><?= $isSocioUser ? 'Mis Aportaciones' : 'Saldo Total Ahorro' ?></h3>
+        <p class="text-3xl font-bold text-gray-800">$<?= number_format($isSocioUser ? $indicadores['ahorro']['aportaciones_total'] : $indicadores['ahorro']['saldo_total'], 2) ?></p>
         <p class="text-sm text-gray-600 mt-1">
             <i class="fas fa-chart-line mr-1"></i>
-            $<?= number_format($indicadores['ahorro']['aportaciones_mes'], 2) ?> aportaciones mes
+            $<?= number_format($indicadores['ahorro']['aportaciones_mes'], 2) ?> aportaciones mes<?= $isSocioUser ? ' (usuario)' : '' ?>
         </p>
     </div>
     
@@ -86,6 +88,7 @@
 </div>
 
 <!-- Accesos Rápidos a Reportes -->
+<?php if (!$isSocioUser): ?>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
     <!-- Reportes Disponibles -->
     <div class="bg-white rounded-lg shadow-md p-6">
@@ -93,6 +96,7 @@
             <i class="fas fa-chart-bar mr-2 text-blue-600"></i>Reportes Disponibles
         </h2>
         <div class="space-y-3">
+            <?php if (!$isSocioUser): ?>
             <a href="<?= url('reportes/socios') ?>" class="flex items-center p-3 rounded-lg hover:bg-gray-50 border border-gray-200 transition-colors">
                 <div class="p-2 rounded-full bg-blue-100 text-blue-600 mr-4">
                     <i class="fas fa-users"></i>
@@ -103,6 +107,7 @@
                 </div>
                 <i class="fas fa-chevron-right text-gray-400"></i>
             </a>
+            <?php endif; ?>
             
             <a href="<?= url('reportes/ahorro') ?>" class="flex items-center p-3 rounded-lg hover:bg-gray-50 border border-gray-200 transition-colors">
                 <div class="p-2 rounded-full bg-green-100 text-green-600 mr-4">
@@ -137,6 +142,7 @@
                 <i class="fas fa-chevron-right text-gray-400"></i>
             </a>
             
+            <?php if (!$isSocioUser): ?>
             <a href="<?= url('reportes/nomina') ?>" class="flex items-center p-3 rounded-lg hover:bg-gray-50 border border-gray-200 transition-colors">
                 <div class="p-2 rounded-full bg-yellow-100 text-yellow-600 mr-4">
                     <i class="fas fa-file-invoice"></i>
@@ -147,6 +153,7 @@
                 </div>
                 <i class="fas fa-chevron-right text-gray-400"></i>
             </a>
+            <?php endif; ?>
         </div>
     </div>
     
@@ -164,7 +171,7 @@
                 </div>
                 <div class="flex-1">
                     <h3 class="font-medium text-gray-800">Exportar Socios</h3>
-                    <p class="text-sm text-gray-500">Padrón completo de socios</p>
+                    <p class="text-sm text-gray-500"><?= $isSocioUser ? 'Tus datos de socio' : 'Padrón completo de socios' ?></p>
                 </div>
                 <i class="fas fa-download text-green-600"></i>
             </a>
@@ -175,10 +182,49 @@
                 </div>
                 <div class="flex-1">
                     <h3 class="font-medium text-gray-800">Exportar Cuentas de Ahorro</h3>
-                    <p class="text-sm text-gray-500">Saldos de todas las cuentas</p>
+                    <p class="text-sm text-gray-500"><?= $isSocioUser ? 'Tus movimientos y saldo de ahorro' : 'Saldos de todas las cuentas' ?></p>
                 </div>
                 <i class="fas fa-download text-green-600"></i>
             </a>
+            
+            <?php if (in_array($_SESSION['user_role'], ['administrador', 'tesoreria', 'contabilidad', 'auditoria', 'programador'])): ?>
+            <a href="<?= url('reportes/exportar/transacciones') ?>" class="flex items-center p-3 rounded-lg hover:bg-green-50 border border-green-200 transition-colors">
+                <div class="p-2 rounded-full bg-green-100 text-green-600 mr-4">
+                    <i class="fas fa-file-csv"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="font-medium text-gray-800">Exportar Transacciones</h3>
+                    <p class="text-sm text-gray-500">Movimientos de ahorro registrados</p>
+                </div>
+                <i class="fas fa-download text-green-600"></i>
+            </a>
+            <?php endif; ?>
+            
+            <?php if (in_array($_SESSION['user_role'], ['administrador', 'tesoreria', 'contabilidad', 'creditos', 'cobranza', 'auditoria', 'programador'])): ?>
+            <a href="<?= url('reportes/exportar/pagos') ?>" class="flex items-center p-3 rounded-lg hover:bg-green-50 border border-green-200 transition-colors">
+                <div class="p-2 rounded-full bg-green-100 text-green-600 mr-4">
+                    <i class="fas fa-file-csv"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="font-medium text-gray-800">Exportar Pagos</h3>
+                    <p class="text-sm text-gray-500">Historial de pagos de créditos</p>
+                </div>
+                <i class="fas fa-download text-green-600"></i>
+            </a>
+            <?php endif; ?>
+            
+            <?php if (in_array($_SESSION['user_role'], ['administrador', 'programador'])): ?>
+            <a href="<?= url('reportes/exportar/usuarios') ?>" class="flex items-center p-3 rounded-lg hover:bg-green-50 border border-green-200 transition-colors">
+                <div class="p-2 rounded-full bg-green-100 text-green-600 mr-4">
+                    <i class="fas fa-file-csv"></i>
+                </div>
+                <div class="flex-1">
+                    <h3 class="font-medium text-gray-800">Exportar Usuarios</h3>
+                    <p class="text-sm text-gray-500">Listado de usuarios del sistema</p>
+                </div>
+                <i class="fas fa-download text-green-600"></i>
+            </a>
+            <?php endif; ?>
         </div>
         
         <div class="mt-6 p-4 bg-blue-50 rounded-lg">
@@ -189,6 +235,7 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <!-- Gráficas -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -11,20 +11,38 @@ class DashboardController extends Controller {
     public function index() {
         $this->requireAuth();
         
+        // Users with 'socios' role see a scoped dashboard showing only their own data
+        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $socioId = null;
+        if ($isSocioUser) {
+            $socioId = $this->getSocioIdForCurrentUser();
+
+            // Redirect pending socios to profile completion
+            if ($socioId) {
+                $socio = $this->db->fetch(
+                    "SELECT estatus FROM socios WHERE id = :id",
+                    ['id' => $socioId]
+                );
+                if ($socio && $socio['estatus'] === 'pendiente') {
+                    $this->redirect('socios/completar-perfil');
+                }
+            }
+        }
+        
         // Obtener estadísticas generales
-        $stats = $this->getStats();
+        $stats = $this->getStats($socioId);
         
         // Obtener últimos movimientos
-        $ultimosMovimientos = $this->getUltimosMovimientos();
+        $ultimosMovimientos = $this->getUltimosMovimientos($socioId);
         
         // Obtener créditos pendientes de revisión
-        $creditosPendientes = $this->getCreditosPendientes();
+        $creditosPendientes = $this->getCreditosPendientes($socioId);
         
-        // Obtener socios recientes
-        $sociosRecientes = $this->getSociosRecientes();
+        // Obtener socios recientes (not shown for socios role)
+        $sociosRecientes = (!$socioId) ? $this->getSociosRecientes() : [];
         
         // Datos para gráficas
-        $datosGraficas = $this->getDatosGraficas();
+        $datosGraficas = $this->getDatosGraficas($socioId);
         
         $this->view('dashboard/index', [
             'pageTitle' => 'Dashboard',
@@ -32,41 +50,75 @@ class DashboardController extends Controller {
             'ultimosMovimientos' => $ultimosMovimientos,
             'creditosPendientes' => $creditosPendientes,
             'sociosRecientes' => $sociosRecientes,
-            'datosGraficas' => $datosGraficas
+            'datosGraficas' => $datosGraficas,
+            'isSocioUser' => $isSocioUser
         ]);
     }
     
-    private function getStats() {
-        // Total de socios activos
-        $totalSocios = $this->db->fetch(
-            "SELECT COUNT(*) as total FROM socios WHERE estatus = 'activo'"
-        )['total'];
+    private function getStats($socioId = null) {
+        // Total de socios activos (or 1 for their own account)
+        if ($socioId) {
+            // The user represents a single socio – they can only see themselves
+            $totalSocios = 1;
+        } else {
+            $totalSocios = $this->db->fetch(
+                "SELECT COUNT(*) as total FROM socios WHERE estatus = 'activo'"
+            )['total'];
+        }
         
-        // Saldo total de ahorro
-        $saldoAhorro = $this->db->fetch(
-            "SELECT COALESCE(SUM(saldo), 0) as total FROM cuentas_ahorro WHERE estatus = 'activa'"
-        )['total'];
+        // Saldo total de ahorro (filtered by socio when applicable)
+        if ($socioId) {
+            $saldoAhorro = $this->db->fetch(
+                "SELECT COALESCE(SUM(saldo), 0) as total FROM cuentas_ahorro WHERE estatus = 'activa' AND socio_id = :socio_id",
+                ['socio_id' => $socioId]
+            )['total'];
+        } else {
+            $saldoAhorro = $this->db->fetch(
+                "SELECT COALESCE(SUM(saldo), 0) as total FROM cuentas_ahorro WHERE estatus = 'activa'"
+            )['total'];
+        }
         
-        // Cartera total de créditos
+        // Cartera total de créditos (filtered by socio when applicable)
+        $creditoParams = [];
+        $creditoCondition = "estatus IN ('activo', 'formalizado')";
+        if ($socioId) {
+            $creditoCondition .= ' AND socio_id = :socio_id';
+            $creditoParams['socio_id'] = $socioId;
+        }
         $carteraCreditos = $this->db->fetch(
-            "SELECT COALESCE(SUM(saldo_actual), 0) as total FROM creditos WHERE estatus IN ('activo', 'formalizado')"
+            "SELECT COALESCE(SUM(saldo_actual), 0) as total FROM creditos WHERE {$creditoCondition}",
+            $creditoParams
         )['total'];
         
-        // Cartera vencida
+        // Cartera vencida (filtered by socio when applicable)
+        $amortParams = [];
+        $amortCondition = '';
+        if ($socioId) {
+            $amortCondition = 'AND c.socio_id = :socio_id';
+            $amortParams['socio_id'] = $socioId;
+        }
         $carteraVencida = $this->db->fetch(
-            "SELECT COALESCE(SUM(monto_total), 0) as total FROM amortizacion 
-             WHERE estatus = 'vencido' OR (estatus = 'pendiente' AND fecha_vencimiento < CURDATE())"
+            "SELECT COALESCE(SUM(a.monto_total), 0) as total 
+             FROM amortizacion a
+             JOIN creditos c ON a.credito_id = c.id
+             WHERE (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+             {$amortCondition}",
+            $amortParams
         )['total'];
         
         // Créditos activos
         $creditosActivos = $this->db->fetch(
-            "SELECT COUNT(*) as total FROM creditos WHERE estatus IN ('activo', 'formalizado')"
+            "SELECT COUNT(*) as total FROM creditos WHERE {$creditoCondition}",
+            $creditoParams
         )['total'];
         
-        // Solicitudes pendientes
-        $solicitudesPendientes = $this->db->fetch(
-            "SELECT COUNT(*) as total FROM creditos WHERE estatus IN ('solicitud', 'en_revision')"
-        )['total'];
+        // Solicitudes pendientes (not shown for socios role)
+        $solicitudesPendientes = 0;
+        if (!$socioId) {
+            $solicitudesPendientes = $this->db->fetch(
+                "SELECT COUNT(*) as total FROM creditos WHERE estatus IN ('solicitud', 'en_revision')"
+            )['total'];
+        }
         
         return [
             'totalSocios' => $totalSocios,
@@ -79,7 +131,13 @@ class DashboardController extends Controller {
         ];
     }
     
-    private function getUltimosMovimientos() {
+    private function getUltimosMovimientos($socioId = null) {
+        $params = [];
+        $condition = '1=1';
+        if ($socioId) {
+            $condition .= ' AND s.id = :socio_id';
+            $params['socio_id'] = $socioId;
+        }
         return $this->db->fetchAll(
             "SELECT ma.*, ca.numero_cuenta, 
                     CONCAT(s.nombre, ' ', s.apellido_paterno) as nombre_socio,
@@ -88,12 +146,17 @@ class DashboardController extends Controller {
              JOIN cuentas_ahorro ca ON ma.cuenta_id = ca.id
              JOIN socios s ON ca.socio_id = s.id
              LEFT JOIN usuarios u ON ma.usuario_id = u.id
+             WHERE {$condition}
              ORDER BY ma.fecha DESC
-             LIMIT 10"
+             LIMIT 10",
+            $params
         );
     }
     
-    private function getCreditosPendientes() {
+    private function getCreditosPendientes($socioId = null) {
+        // Socios role users do not see pending credit requests
+        if ($socioId) return [];
+        
         return $this->db->fetchAll(
             "SELECT c.*, tc.nombre as tipo_credito,
                     CONCAT(s.nombre, ' ', s.apellido_paterno) as nombre_socio
@@ -116,17 +179,32 @@ class DashboardController extends Controller {
         );
     }
     
-    private function getDatosGraficas() {
+    private function getDatosGraficas($socioId = null) {
+        // Build conditions for credit/amortization queries
+        $creditoParams = [];
+        $creditoCondition = "c.estatus IN ('activo', 'formalizado')";
+        if ($socioId) {
+            $creditoCondition .= ' AND c.socio_id = :socio_id';
+            $creditoParams['socio_id'] = $socioId;
+        }
+        
         // Movimientos de ahorro por mes (últimos 6 meses)
+        $movParams = [];
+        $movCondition = "fecha >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)";
+        if ($socioId) {
+            $movCondition .= ' AND cuenta_id IN (SELECT id FROM cuentas_ahorro WHERE socio_id = :socio_id)';
+            $movParams['socio_id'] = $socioId;
+        }
         $movimientosMes = $this->db->fetchAll(
             "SELECT 
                 DATE_FORMAT(fecha, '%Y-%m') as mes,
                 SUM(CASE WHEN tipo = 'aportacion' THEN monto ELSE 0 END) as aportaciones,
                 SUM(CASE WHEN tipo = 'retiro' THEN monto ELSE 0 END) as retiros
              FROM movimientos_ahorro
-             WHERE fecha >= DATE_SUB(CURDATE(), INTERVAL 6 MONTH)
+             WHERE {$movCondition}
              GROUP BY DATE_FORMAT(fecha, '%Y-%m')
-             ORDER BY mes"
+             ORDER BY mes",
+            $movParams
         );
         
         // Distribución de créditos por tipo
@@ -134,8 +212,9 @@ class DashboardController extends Controller {
             "SELECT tc.nombre, COUNT(*) as cantidad, SUM(c.saldo_actual) as monto
              FROM creditos c
              JOIN tipos_credito tc ON c.tipo_credito_id = tc.id
-             WHERE c.estatus IN ('activo', 'formalizado')
-             GROUP BY tc.id, tc.nombre"
+             WHERE {$creditoCondition}
+             GROUP BY tc.id, tc.nombre",
+            $creditoParams
         );
         
         // Estado de cartera
@@ -149,8 +228,9 @@ class DashboardController extends Controller {
                 COUNT(*) as cantidad
              FROM amortizacion a
              JOIN creditos c ON a.credito_id = c.id
-             WHERE c.estatus IN ('activo', 'formalizado')
-             GROUP BY estado"
+             WHERE {$creditoCondition}
+             GROUP BY estado",
+            $creditoParams
         );
         
         return [

@@ -8,6 +8,15 @@ require_once CORE_PATH . '/Controller.php';
 
 class SociosController extends Controller {
     
+    public function __construct($params = []) {
+        parent::__construct($params);
+        // Users with the 'socios' role must not access the socios management module
+        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'socios') {
+            $this->setFlash('error', 'No tienes permisos para acceder a este módulo');
+            $this->redirect('dashboard');
+        }
+    }
+    
     public function index() {
         $this->requireAuth();
         
@@ -20,13 +29,15 @@ class SociosController extends Controller {
         $params = [];
         
         if ($search) {
-            $conditions .= " AND (s.nombre LIKE :search1 OR s.apellido_paterno LIKE :search2 OR s.rfc LIKE :search3 OR s.curp LIKE :search4 OR s.numero_socio LIKE :search5)";
+            $conditions .= " AND (s.nombre LIKE :search1 OR s.apellido_paterno LIKE :search2 OR s.rfc LIKE :search3 OR s.curp LIKE :search4 OR s.numero_socio LIKE :search5 OR s.dependencia LIKE :search6 OR s.usuario LIKE :search7)";
             $searchTerm = "%{$search}%";
             $params['search1'] = $searchTerm;
             $params['search2'] = $searchTerm;
             $params['search3'] = $searchTerm;
             $params['search4'] = $searchTerm;
             $params['search5'] = $searchTerm;
+            $params['search6'] = $searchTerm;
+            $params['search7'] = $searchTerm;
         }
         
         if ($estatus) {
@@ -68,7 +79,7 @@ class SociosController extends Controller {
     }
     
     public function crear() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'operativo', 'socios', 'programador']);
         
         $errors = [];
         $data = [];
@@ -83,7 +94,6 @@ class SociosController extends Controller {
             
             // Validaciones
             if (empty($data['nombre'])) $errors[] = 'El nombre es requerido';
-            if (empty($data['apellido_paterno'])) $errors[] = 'El apellido paterno es requerido';
             
             // Validar RFC único
             if (!empty($data['rfc'])) {
@@ -114,37 +124,50 @@ class SociosController extends Controller {
                         $nextNum = (int)$matches[1] + 1;
                     }
                     $numeroSocio = 'SOC-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
+
+                    // Hash de contraseña si se proporcionó
+                    $passHash = '';
+                    if (!empty($data['pass'])) {
+                        $passHash = password_hash($data['pass'], PASSWORD_DEFAULT);
+                    }
                     
                     $socioId = $this->db->insert('socios', [
-                        'numero_socio' => $numeroSocio,
-                        'nombre' => $data['nombre'],
-                        'apellido_paterno' => $data['apellido_paterno'],
+                        'numero_socio'     => $numeroSocio,
+                        'nombre'           => $data['nombre'],
+                        'apellido_paterno' => $data['apellido_paterno'] ?? '',
                         'apellido_materno' => $data['apellido_materno'] ?? '',
-                        'rfc' => $data['rfc'] ?? '',
-                        'curp' => $data['curp'] ?? '',
-                        'fecha_nacimiento' => $data['fecha_nacimiento'] ?: null,
-                        'genero' => $data['genero'] ?? null,
-                        'estado_civil' => $data['estado_civil'] ?? null,
-                        'telefono' => $data['telefono'] ?? '',
-                        'celular' => $data['celular'] ?? '',
-                        'email' => $data['email'] ?? '',
-                        'direccion' => $data['direccion'] ?? '',
-                        'colonia' => $data['colonia'] ?? '',
-                        'municipio' => $data['municipio'] ?? '',
-                        'estado' => $data['estado'] ?? 'Querétaro',
-                        'codigo_postal' => $data['codigo_postal'] ?? '',
+                        'rfc'              => $data['rfc'] ?? '',
+                        'curp'             => $data['curp'] ?? '',
+                        'telefono'         => $data['telefono'] ?? '',
+                        'celular'          => $data['celular'] ?? '',
+                        'email'            => $data['correo'] ?? $data['email'] ?? '',
+                        'municipio'        => $data['municipio'] ?? '',
                         'unidad_trabajo_id' => $data['unidad_trabajo_id'] ?: null,
-                        'puesto' => $data['puesto'] ?? '',
-                        'numero_empleado' => $data['numero_empleado'] ?? '',
-                        'fecha_ingreso_trabajo' => $data['fecha_ingreso_trabajo'] ?: null,
-                        'salario_mensual' => $data['salario_mensual'] ?: null,
-                        'fecha_alta' => date('Y-m-d'),
-                        'estatus' => 'activo',
-                        'beneficiario_nombre' => $data['beneficiario_nombre'] ?? '',
-                        'beneficiario_parentesco' => $data['beneficiario_parentesco'] ?? '',
-                        'beneficiario_telefono' => $data['beneficiario_telefono'] ?? '',
-                        'observaciones' => $data['observaciones'] ?? '',
-                        'created_by' => $_SESSION['user_id'] ?? null
+                        'fecha_alta'       => date('Y-m-d'),
+                        'estatus'          => 'activo',
+                        'observaciones'    => $data['observaciones'] ?? '',
+                        'created_by'       => $_SESSION['user_id'] ?? null,
+                        // Campos SNTE
+                        'enlace'           => $data['enlace']           ?? '',
+                        'ofrec'            => $data['ofrec']            ?? '',
+                        'dependencia'      => $data['dependencia']      ?? '',
+                        'subdependencia'   => $data['subdependencia']   ?? '',
+                        'direc'            => $data['direc']            ?? '',
+                        'dpto'             => $data['dpto']             ?? '',
+                        'ofna'             => $data['ofna']             ?? '',
+                        'plaza'            => $data['plaza']            ?? '',
+                        'homonimia'        => $data['homonimia']        ?? '',
+                        'fechainicio'      => $data['fechainicio'] ?: null,
+                        'categoria'        => $data['categoria']        ?? '',
+                        'edoplaza'         => $data['edoplaza']         ?? '',
+                        'znapago'          => $data['znapago']          ?? '',
+                        'fechacanc'        => $data['fechacanc'] ?: null,
+                        'correo'           => $data['correo']           ?? '',
+                        'region'           => $data['region']           ?? '',
+                        'usuario'          => $data['usuario'] ?: ($data['rfc'] ?? ''),
+                        'pass'             => $passHash,
+                        'cambio'           => empty($data['pass']) ? 1 : (int)($data['cambio'] ?? 1),
+                        'estado'           => strtoupper($data['estado'] ?? 'ACTIVO'),
                     ]);
                     
                     // Handle file upload for identificacion_oficial
@@ -191,12 +214,13 @@ class SociosController extends Controller {
                     
                     $this->db->commit();
                     
-                    $this->logAction('CREAR_SOCIO', "Se creó el socio {$data['nombre']} {$data['apellido_paterno']}", 'socios', $socioId);
+                    $this->logAction('CREAR_SOCIO', "Se creó el socio {$data['nombre']}", 'socios', $socioId);
                     
                     // Send welcome email if email is provided
-                    if (!empty($data['email'])) {
+                    $emailDest = $data['correo'] ?? $data['email'] ?? '';
+                    if (!empty($emailDest)) {
                         $siteName = getSiteName();
-                        $nombreCompleto = $data['nombre'] . ' ' . $data['apellido_paterno'];
+                        $nombreCompleto = $data['nombre'];
                         
                         $emailContent = "<p style='font-size: 16px;'>Estimado/a <strong>{$nombreCompleto}</strong>,</p>";
                         $emailContent .= "<p>¡Te damos la más cordial bienvenida a <strong>{$siteName}</strong>!</p>";
@@ -220,7 +244,7 @@ class SociosController extends Controller {
                         $emailContent .= "<p style='margin-top: 20px;'>¡Gracias por confiar en nosotros!</p>";
                         
                         $emailResult = sendStyledEmail(
-                            $data['email'],
+                            $emailDest,
                             "¡Bienvenido a {$siteName}!",
                             "¡Bienvenido a {$siteName}!",
                             $emailContent,
@@ -254,7 +278,7 @@ class SociosController extends Controller {
     }
     
     public function editar() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'operativo', 'socios', 'programador']);
         
         $id = $this->params['id'] ?? 0;
         $socio = $this->db->fetch("SELECT * FROM socios WHERE id = :id", ['id' => $id]);
@@ -274,7 +298,6 @@ class SociosController extends Controller {
             
             // Validaciones
             if (empty($data['nombre'])) $errors[] = 'El nombre es requerido';
-            if (empty($data['apellido_paterno'])) $errors[] = 'El apellido paterno es requerido';
             
             // Validar RFC único (excluyendo el actual)
             if (!empty($data['rfc'])) {
@@ -296,7 +319,8 @@ class SociosController extends Controller {
             
             if (empty($errors)) {
                 // Registrar cambios en historial
-                $campos = ['nombre', 'apellido_paterno', 'apellido_materno', 'rfc', 'curp', 'telefono', 'email', 'direccion', 'estatus', 'observaciones'];
+                $campos = ['nombre', 'apellido_paterno', 'apellido_materno', 'rfc', 'curp',
+                           'telefono', 'correo', 'dependencia', 'plaza', 'estado', 'observaciones'];
                 foreach ($campos as $campo) {
                     if (isset($data[$campo]) && $data[$campo] !== ($socio[$campo] ?? '')) {
                         $this->db->insert('socios_historial', [
@@ -336,38 +360,51 @@ class SociosController extends Controller {
                         }
                     }
                 }
-                
-                $this->db->update('socios', [
-                    'nombre' => $data['nombre'],
-                    'apellido_paterno' => $data['apellido_paterno'],
+
+                // Hash de contraseña si se proporcionó una nueva
+                $updateData = [
+                    'nombre'           => $data['nombre'],
+                    'apellido_paterno' => $data['apellido_paterno'] ?? '',
                     'apellido_materno' => $data['apellido_materno'] ?? '',
-                    'rfc' => $data['rfc'] ?? '',
-                    'curp' => $data['curp'] ?? '',
-                    'fecha_nacimiento' => $data['fecha_nacimiento'] ?: null,
-                    'genero' => $data['genero'] ?? null,
-                    'estado_civil' => $data['estado_civil'] ?? null,
-                    'telefono' => $data['telefono'] ?? '',
-                    'celular' => $data['celular'] ?? '',
-                    'email' => $data['email'] ?? '',
-                    'direccion' => $data['direccion'] ?? '',
-                    'colonia' => $data['colonia'] ?? '',
-                    'municipio' => $data['municipio'] ?? '',
-                    'estado' => $data['estado'] ?? 'Querétaro',
-                    'codigo_postal' => $data['codigo_postal'] ?? '',
+                    'rfc'              => $data['rfc'] ?? '',
+                    'curp'             => $data['curp'] ?? '',
+                    'telefono'         => $data['telefono'] ?? '',
+                    'celular'          => $data['celular'] ?? '',
+                    'email'            => $data['correo'] ?? $data['email'] ?? '',
+                    'correo'           => $data['correo'] ?? $data['email'] ?? '',
+                    'municipio'        => $data['municipio'] ?? '',
                     'unidad_trabajo_id' => $data['unidad_trabajo_id'] ?: null,
-                    'puesto' => $data['puesto'] ?? '',
-                    'numero_empleado' => $data['numero_empleado'] ?? '',
-                    'fecha_ingreso_trabajo' => $data['fecha_ingreso_trabajo'] ?: null,
-                    'salario_mensual' => $data['salario_mensual'] ?: null,
-                    'estatus' => $data['estatus'] ?? 'activo',
-                    'beneficiario_nombre' => $data['beneficiario_nombre'] ?? '',
-                    'beneficiario_parentesco' => $data['beneficiario_parentesco'] ?? '',
-                    'beneficiario_telefono' => $data['beneficiario_telefono'] ?? '',
-                    'observaciones' => $data['observaciones'] ?? '',
-                    'identificacion_oficial' => $identificacionOficial
-                ], 'id = :id', ['id' => $id]);
+                    'estatus'          => $data['estatus'] ?? 'activo',
+                    'observaciones'    => $data['observaciones'] ?? '',
+                    'identificacion_oficial' => $identificacionOficial,
+                    // Campos SNTE
+                    'enlace'           => $data['enlace']           ?? '',
+                    'ofrec'            => $data['ofrec']            ?? '',
+                    'dependencia'      => $data['dependencia']      ?? '',
+                    'subdependencia'   => $data['subdependencia']   ?? '',
+                    'direc'            => $data['direc']            ?? '',
+                    'dpto'             => $data['dpto']             ?? '',
+                    'ofna'             => $data['ofna']             ?? '',
+                    'plaza'            => $data['plaza']            ?? '',
+                    'homonimia'        => $data['homonimia']        ?? '',
+                    'fechainicio'      => $data['fechainicio'] ?: null,
+                    'categoria'        => $data['categoria']        ?? '',
+                    'edoplaza'         => $data['edoplaza']         ?? '',
+                    'znapago'          => $data['znapago']          ?? '',
+                    'fechacanc'        => $data['fechacanc'] ?: null,
+                    'region'           => $data['region']           ?? '',
+                    'usuario'          => $data['usuario'] ?: ($data['rfc'] ?? ''),
+                    'cambio'           => (int)($data['cambio'] ?? 0),
+                    'estado'           => strtoupper($data['estado'] ?? 'ACTIVO'),
+                ];
+
+                if (!empty($data['pass'])) {
+                    $updateData['pass'] = password_hash($data['pass'], PASSWORD_DEFAULT);
+                }
                 
-                $this->logAction('EDITAR_SOCIO', "Se editó el socio {$data['nombre']} {$data['apellido_paterno']}", 'socios', $id);
+                $this->db->update('socios', $updateData, 'id = :id', ['id' => $id]);
+                
+                $this->logAction('EDITAR_SOCIO', "Se editó el socio {$data['nombre']}", 'socios', $id);
                 
                 $this->setFlash('success', 'Socio actualizado exitosamente');
                 $this->redirect('socios/ver/' . $id);
@@ -468,7 +505,7 @@ class SociosController extends Controller {
             'motivo_baja' => 'Eliminado por administrador'
         ], 'id = :id', ['id' => $id]);
         
-        $this->logAction('BAJA_SOCIO', "Se dio de baja al socio {$socio['nombre']} {$socio['apellido_paterno']}", 'socios', $id);
+        $this->logAction('BAJA_SOCIO', "Se dio de baja al socio {$socio['nombre']}", 'socios', $id);
         
         $this->setFlash('success', 'Socio dado de baja exitosamente');
         $this->redirect('socios');
@@ -513,17 +550,21 @@ class SociosController extends Controller {
         
         $searchTerm = "%{$q}%";
         $results = $this->db->fetchAll(
-            "SELECT id, numero_socio, nombre, apellido_paterno, apellido_materno, rfc, curp
+            "SELECT id, numero_socio, nombre, apellido_paterno, apellido_materno, rfc, curp,
+                    dependencia, plaza, estado
              FROM socios
              WHERE estatus = 'activo' AND (
                 nombre LIKE :q1 OR 
                 apellido_paterno LIKE :q2 OR 
                 rfc LIKE :q3 OR 
                 curp LIKE :q4 OR 
-                numero_socio LIKE :q5
+                numero_socio LIKE :q5 OR
+                dependencia LIKE :q6 OR
+                usuario LIKE :q7
              )
              LIMIT 10",
-            ['q1' => $searchTerm, 'q2' => $searchTerm, 'q3' => $searchTerm, 'q4' => $searchTerm, 'q5' => $searchTerm]
+            ['q1' => $searchTerm, 'q2' => $searchTerm, 'q3' => $searchTerm,
+             'q4' => $searchTerm, 'q5' => $searchTerm, 'q6' => $searchTerm, 'q7' => $searchTerm]
         );
         
         $this->json(['results' => $results]);

@@ -47,17 +47,25 @@
                     <label for="rol" class="block text-sm font-medium text-gray-700 mb-1">Rol *</label>
                     <select id="rol" name="rol" required
                             class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                        <option value="consulta" <?= ($usuario['rol'] ?? '') == 'consulta' ? 'selected' : '' ?>>Consulta</option>
-                        <option value="operativo" <?= ($usuario['rol'] ?? '') == 'operativo' ? 'selected' : '' ?>>Operativo</option>
                         <option value="administrador" <?= ($usuario['rol'] ?? '') == 'administrador' ? 'selected' : '' ?>>Administrador</option>
+                        <option value="presidencia" <?= ($usuario['rol'] ?? '') == 'presidencia' ? 'selected' : '' ?>>Presidencia</option>
+                        <option value="tesoreria" <?= ($usuario['rol'] ?? '') == 'tesoreria' ? 'selected' : '' ?>>Tesorería</option>
+                        <option value="contabilidad" <?= ($usuario['rol'] ?? '') == 'contabilidad' ? 'selected' : '' ?>>Contabilidad</option>
+                        <option value="socios" <?= ($usuario['rol'] ?? '') == 'socios' ? 'selected' : '' ?>>Socios</option>
+                        <option value="ahorro" <?= ($usuario['rol'] ?? '') == 'ahorro' ? 'selected' : '' ?>>Ahorro</option>
+                        <option value="creditos" <?= ($usuario['rol'] ?? '') == 'creditos' ? 'selected' : '' ?>>Créditos</option>
+                        <option value="nomina" <?= ($usuario['rol'] ?? '') == 'nomina' ? 'selected' : '' ?>>Nómina</option>
+                        <option value="cobranza" <?= ($usuario['rol'] ?? '') == 'cobranza' ? 'selected' : '' ?>>Cobranza</option>
+                        <option value="auditoria" <?= ($usuario['rol'] ?? '') == 'auditoria' ? 'selected' : '' ?>>Auditoría</option>
                         <?php if ($_SESSION['user_role'] === 'programador'): ?>
                         <option value="programador" <?= ($usuario['rol'] ?? '') == 'programador' ? 'selected' : '' ?>>Programador</option>
                         <?php endif; ?>
                     </select>
                     <p class="mt-1 text-sm text-gray-500">
-                        <strong>Consulta:</strong> Solo puede ver información<br>
-                        <strong>Operativo:</strong> Puede capturar y modificar información<br>
-                        <strong>Administrador:</strong> Acceso total al sistema<?php if ($_SESSION['user_role'] === 'programador'): ?><br>
+                        <strong>Administrador:</strong> Acceso total al sistema<br>
+                        <strong>Presidencia / Tesorería / Contabilidad:</strong> Acceso gerencial<br>
+                        <strong>Socios / Ahorro / Créditos / Nómina / Cobranza:</strong> Acceso al módulo departamental<br>
+                        <strong>Auditoría:</strong> Acceso de solo lectura y bitácora<?php if ($_SESSION['user_role'] === 'programador'): ?><br>
                         <strong>Programador:</strong> Acceso total incluyendo módulos especiales<?php endif; ?>
                     </p>
                 </div>

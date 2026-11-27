@@ -3,6 +3,14 @@
  * Vista de Bitácora de Acciones
  * Sistema de Gestión Integral de Caja de Ahorros
  */
+$filtrosPaginaAnterior = array_merge($filtros, ['page' => $page - 1]);
+$filtrosPaginaSiguiente = array_merge($filtros, ['page' => $page + 1]);
+$filtrosConPaginaAnterior = http_build_query($filtrosPaginaAnterior);
+$filtrosConPaginaSiguiente = http_build_query($filtrosPaginaSiguiente);
+$printUrl = url('bitacora/imprimir');
+if ($filtrosQuery) {
+    $printUrl .= (strpos($printUrl, '?') === false ? '?' : '&') . $filtrosQuery;
+}
 ?>
 
 <div class="mb-6">
@@ -12,7 +20,7 @@
 
 <!-- Filtros -->
 <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-    <form method="GET" action="<?= url('bitacora') ?>" class="grid grid-cols-1 md:grid-cols-5 gap-4">
+    <form method="GET" action="<?= url('bitacora') ?>" class="grid grid-cols-1 md:grid-cols-6 gap-4">
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Inicio</label>
             <input type="date" name="fecha_inicio" value="<?= htmlspecialchars($fechaInicio) ?>" 
@@ -36,19 +44,27 @@
         </div>
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Acción</label>
-            <select name="accion" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
-                <option value="">Todas</option>
+            <input type="text" name="accion" list="acciones-bitacora" value="<?= htmlspecialchars($accionFilter) ?>"
+                   placeholder="Escribe una acción"
+                   class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+            <datalist id="acciones-bitacora">
                 <?php foreach ($acciones as $a): ?>
-                    <option value="<?= htmlspecialchars($a['accion']) ?>" <?= $accionFilter == $a['accion'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($a['accion']) ?>
-                    </option>
+                    <option value="<?= htmlspecialchars($a['accion']) ?>"></option>
                 <?php endforeach; ?>
-            </select>
+            </datalist>
         </div>
         <div class="flex items-end">
             <button type="submit" class="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors">
                 <i class="fas fa-search mr-2"></i>Filtrar
             </button>
+        </div>
+        <div class="flex items-end">
+            <a href="<?= htmlspecialchars($printUrl, ENT_QUOTES, 'UTF-8') ?>"
+               target="_blank"
+               rel="noopener noreferrer"
+               class="w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors text-center">
+                <i class="fas fa-file-pdf mr-2"></i>Imprimir/Guardar PDF
+            </a>
         </div>
     </form>
 </div>
@@ -89,10 +105,10 @@
                                 <span class="px-2 py-1 text-xs font-medium rounded-full 
                                     <?php
                                     $color = 'bg-gray-100 text-gray-800';
-                                    if (strpos($reg['accion'], 'CREAR') !== false) $color = 'bg-green-100 text-green-800';
-                                    elseif (strpos($reg['accion'], 'EDITAR') !== false || strpos($reg['accion'], 'ACTUALIZAR') !== false) $color = 'bg-yellow-100 text-yellow-800';
-                                    elseif (strpos($reg['accion'], 'ELIMINAR') !== false || strpos($reg['accion'], 'BAJA') !== false) $color = 'bg-red-100 text-red-800';
-                                    elseif (strpos($reg['accion'], 'LOGIN') !== false) $color = 'bg-blue-100 text-blue-800';
+                                    if (stripos($reg['accion'], 'crear') !== false) $color = 'bg-green-100 text-green-800';
+                                    elseif (stripos($reg['accion'], 'editar') !== false || stripos($reg['accion'], 'actualizar') !== false) $color = 'bg-yellow-100 text-yellow-800';
+                                    elseif (stripos($reg['accion'], 'eliminar') !== false || stripos($reg['accion'], 'baja') !== false) $color = 'bg-red-100 text-red-800';
+                                    elseif (stripos($reg['accion'], 'login') !== false) $color = 'bg-blue-100 text-blue-800';
                                     echo $color;
                                     ?>">
                                     <?= htmlspecialchars($reg['accion']) ?>
@@ -125,11 +141,11 @@
             </div>
             <div class="flex space-x-2">
                 <?php if ($page > 1): ?>
-                    <a href="<?= url('bitacora') ?>?page=<?= $page - 1 ?>&fecha_inicio=<?= $fechaInicio ?>&fecha_fin=<?= $fechaFin ?>&usuario=<?= $usuarioFilter ?>&accion=<?= urlencode($accionFilter) ?>" 
+                    <a href="<?= url('bitacora') ?>?<?= htmlspecialchars($filtrosConPaginaAnterior, ENT_QUOTES, 'UTF-8') ?>" 
                        class="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50">Anterior</a>
                 <?php endif; ?>
                 <?php if ($page < $totalPages): ?>
-                    <a href="<?= url('bitacora') ?>?page=<?= $page + 1 ?>&fecha_inicio=<?= $fechaInicio ?>&fecha_fin=<?= $fechaFin ?>&usuario=<?= $usuarioFilter ?>&accion=<?= urlencode($accionFilter) ?>" 
+                    <a href="<?= url('bitacora') ?>?<?= htmlspecialchars($filtrosConPaginaSiguiente, ENT_QUOTES, 'UTF-8') ?>" 
                        class="px-3 py-1 rounded border border-gray-300 hover:bg-gray-50">Siguiente</a>
                 <?php endif; ?>
             </div>

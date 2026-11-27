@@ -64,7 +64,24 @@ class AuthController extends Controller {
                     if ($user['rol'] === 'cliente') {
                         $this->redirect('cliente');
                     }
-                    
+
+                    // Si es socio con perfil pendiente, redirigir a completar perfil
+                    if ($user['rol'] === 'socios') {
+                        $socioId = $this->getSocioIdForCurrentUser();
+                        if ($socioId) {
+                            $socio = $this->db->fetch(
+                                "SELECT estatus FROM socios WHERE id = :id",
+                                ['id' => $socioId]
+                            );
+                            if ($socio && $socio['estatus'] === 'pendiente') {
+                                $_SESSION['socio_pendiente'] = true;
+                                $this->redirect('socios/completar-perfil');
+                            }
+                        }
+                        // Not pending – clear any stale flag
+                        unset($_SESSION['socio_pendiente']);
+                    }
+
                     $this->redirect('dashboard');
                 } else {
                     $error = 'Credenciales incorrectas. Por favor, verifica tu correo y contraseña.';
@@ -368,6 +385,160 @@ class AuthController extends Controller {
             'captcha_num2' => $_SESSION['captcha_num2'],
             'csrf_token' => $this->csrf_token()
         ]);
+    }
+
+    public function solicitudIngreso() {
+        if ($this->isLoggedIn()) {
+            $this->redirect('dashboard');
+        }
+
+        $errors = [];
+        $success = '';
+        $data = [];
+
+        $tipo = $this->db->fetch(
+            "SELECT id, nombre, descripcion
+             FROM tipos_credito
+             WHERE nombre = :nombre
+             LIMIT 1",
+            ['nombre' => 'Solicitud de Ingreso al Sistema']
+        );
+
+        if (!$tipo) {
+            $errors[] = 'El formulario de solicitud de ingreso no está configurado. Contacta al administrador.';
+            $this->viewPartial('auth/solicitud_ingreso', [
+                'errors' => $errors,
+                'success' => $success,
+                'data' => $data,
+                'tipo' => null,
+                'campos' => [],
+                'csrf_token' => $this->csrf_token()
+            ]);
+            return;
+        }
+
+        $campos = $this->db->fetchAll(
+            "SELECT id, campo_nombre, campo_etiqueta, campo_tipo, campo_placeholder, campo_opciones, es_requerido
+             FROM tipo_credito_campos
+             WHERE tipo_credito_id = :tipo_id AND activo = 1
+             ORDER BY orden, id",
+            ['tipo_id' => $tipo['id']]
+        );
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $token = $_POST['csrf_token'] ?? '';
+            if (!hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
+                $errors[] = 'Token de seguridad inválido. Por favor, recarga la página.';
+            } else {
+                $valores = [];
+                $nombreSolicitante = null;
+                $emailSolicitante = null;
+                $telefonoSolicitante = null;
+
+                foreach ($campos as $campo) {
+                    if ($campo['campo_tipo'] === 'titulo') {
+                        continue;
+                    }
+
+                    $key = 'campo_' . $campo['id'];
+                    $valor = $campo['campo_tipo'] === 'checkbox'
+                        ? (isset($_POST[$key]) ? '1' : '')
+                        : trim($_POST[$key] ?? '');
+
+                    $data[$key] = $valor;
+
+                    if ((int)$campo['es_requerido'] === 1 && $valor === '') {
+                        $errors[] = 'El campo "' . $campo['campo_etiqueta'] . '" es requerido.';
+                    }
+
+                    if ($campo['campo_tipo'] === 'email' && $valor !== '' && !filter_var($valor, FILTER_VALIDATE_EMAIL)) {
+                        $errors[] = 'El campo "' . $campo['campo_etiqueta'] . '" debe contener un correo válido.';
+                    }
+
+                    if (in_array($campo['campo_tipo'], ['select', 'radio'])) {
+                        $opciones = json_decode($campo['campo_opciones'] ?? '[]', true);
+                        if ($valor !== '' && is_array($opciones) && !in_array($valor, $opciones)) {
+                            $errors[] = 'El valor seleccionado para "' . $campo['campo_etiqueta'] . '" no es válido.';
+                        }
+                    }
+
+                    if ($valor !== '') {
+                        if (!$emailSolicitante && $campo['campo_tipo'] === 'email') {
+                            $emailSolicitante = $valor;
+                        }
+                        if (!$telefonoSolicitante && $campo['campo_tipo'] === 'tel') {
+                            $telefonoSolicitante = $valor;
+                        }
+                        if (
+                            !$nombreSolicitante
+                            && $campo['campo_nombre'] === 'nombre_completo'
+                        ) {
+                            $nombreSolicitante = $valor;
+                        }
+                    }
+
+                    $valores[] = [
+                        'campo_id' => (int)$campo['id'],
+                        'campo_nombre' => $campo['campo_nombre'],
+                        'campo_etiqueta' => $campo['campo_etiqueta'],
+                        'campo_tipo' => $campo['campo_tipo'],
+                        'valor' => $valor
+                    ];
+                }
+
+                if (empty($campos)) {
+                    $errors[] = 'El formulario no tiene campos configurados. Contacta al administrador.';
+                }
+
+                if (empty($errors)) {
+                    try {
+                        $folio = $this->generarFolioSolicitudIngreso();
+
+                        $solicitudId = $this->db->insert('solicitudes_ingreso_sistema', [
+                            'folio' => $folio,
+                            'tipo_credito_id' => $tipo['id'],
+                            'nombre_solicitante' => $nombreSolicitante,
+                            'email_solicitante' => $emailSolicitante,
+                            'telefono_solicitante' => $telefonoSolicitante,
+                            'datos_formulario' => json_encode($valores, JSON_UNESCAPED_UNICODE),
+                            'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
+                            'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+                            'estatus' => 'pendiente'
+                        ]);
+
+                        $this->db->insert('bitacora', [
+                            'accion' => 'SOLICITUD_INGRESO_SISTEMA',
+                            'descripcion' => 'Nueva solicitud pública de ingreso al sistema (' . $folio . ')',
+                            'entidad' => 'solicitudes_ingreso_sistema',
+                            'entidad_id' => $solicitudId,
+                            'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
+                            'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+                            'fecha' => date('Y-m-d H:i:s')
+                        ]);
+
+                        $success = 'Tu solicitud fue enviada correctamente. Folio: ' . $folio;
+                        $data = [];
+                    } catch (Exception $e) {
+                        $errors[] = 'Error al procesar la solicitud. Intenta nuevamente más tarde.';
+                    }
+                }
+            }
+        }
+
+        $this->viewPartial('auth/solicitud_ingreso', [
+            'errors' => $errors,
+            'success' => $success,
+            'data' => $data,
+            'tipo' => $tipo,
+            'campos' => $campos,
+            'csrf_token' => $this->csrf_token()
+        ]);
+    }
+
+    private function generarFolioSolicitudIngreso() {
+        // Formato: ING-YYYYMMDDHHMMSSUUUUUU-RANDOM
+        $micro = sprintf('%06d', (int) ((microtime(true) * 1000000) % 1000000));
+        return 'ING-' . date('YmdHis') . $micro . '-' . strtoupper(substr(bin2hex(random_bytes(6)), 0, 12));
     }
     
     /**

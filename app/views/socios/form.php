@@ -28,27 +28,67 @@
       class="bg-white rounded-xl shadow-sm" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
     
-    <!-- Datos Personales -->
+    <!-- Datos SNTE -->
     <div class="p-6 border-b border-gray-200">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">
-            <i class="fas fa-user text-blue-500 mr-2"></i> Datos Personales
+            <i class="fas fa-id-badge text-blue-500 mr-2"></i> Datos SNTE
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Enlace</label>
+                <input type="text" name="enlace" value="<?= htmlspecialchars($socio['enlace'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Ofrec</label>
+                <input type="text" name="ofrec" value="<?= htmlspecialchars($socio['ofrec'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Dependencia</label>
+                <input type="text" name="dependencia" value="<?= htmlspecialchars($socio['dependencia'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Subdependencia</label>
+                <input type="text" name="subdependencia" value="<?= htmlspecialchars($socio['subdependencia'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Direc</label>
+                <input type="text" name="direc" value="<?= htmlspecialchars($socio['direc'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Dpto</label>
+                <input type="text" name="dpto" value="<?= htmlspecialchars($socio['dpto'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Ofna</label>
+                <input type="text" name="ofna" value="<?= htmlspecialchars($socio['ofna'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Plaza</label>
+                <input type="text" name="plaza" value="<?= htmlspecialchars($socio['plaza'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+        </div>
+    </div>
+    
+    <!-- Identificación -->
+    <div class="p-6 border-b border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">
+            <i class="fas fa-user text-blue-500 mr-2"></i> Identificación del Socio
         </h3>
         
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Nombre(s) *</label>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Nombre Completo * <span class="text-gray-400 text-xs">(Apellidos Nombre)</span></label>
                 <input type="text" name="nombre" value="<?= htmlspecialchars($socio['nombre'] ?? '') ?>" required
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Apellido Paterno *</label>
-                <input type="text" name="apellido_paterno" value="<?= htmlspecialchars($socio['apellido_paterno'] ?? '') ?>" required
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Apellido Materno</label>
-                <input type="text" name="apellido_materno" value="<?= htmlspecialchars($socio['apellido_materno'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase">
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">RFC</label>
@@ -56,91 +96,43 @@
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase">
             </div>
             <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Homonimia</label>
+                <input type="text" name="homonimia" value="<?= htmlspecialchars($socio['homonimia'] ?? '') ?>" maxlength="2"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase">
+            </div>
+            <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">CURP</label>
                 <input type="text" name="curp" value="<?= htmlspecialchars($socio['curp'] ?? '') ?>" maxlength="18"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent uppercase">
             </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de Nacimiento</label>
-                <input type="date" name="fecha_nacimiento" value="<?= htmlspecialchars($socio['fecha_nacimiento'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Género</label>
-                <select name="genero" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Seleccionar...</option>
-                    <option value="M" <?= ($socio['genero'] ?? '') === 'M' ? 'selected' : '' ?>>Masculino</option>
-                    <option value="F" <?= ($socio['genero'] ?? '') === 'F' ? 'selected' : '' ?>>Femenino</option>
-                    <option value="O" <?= ($socio['genero'] ?? '') === 'O' ? 'selected' : '' ?>>Otro</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Estado Civil</label>
-                <select name="estado_civil" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Seleccionar...</option>
-                    <option value="soltero" <?= ($socio['estado_civil'] ?? '') === 'soltero' ? 'selected' : '' ?>>Soltero(a)</option>
-                    <option value="casado" <?= ($socio['estado_civil'] ?? '') === 'casado' ? 'selected' : '' ?>>Casado(a)</option>
-                    <option value="divorciado" <?= ($socio['estado_civil'] ?? '') === 'divorciado' ? 'selected' : '' ?>>Divorciado(a)</option>
-                    <option value="viudo" <?= ($socio['estado_civil'] ?? '') === 'viudo' ? 'selected' : '' ?>>Viudo(a)</option>
-                    <option value="union_libre" <?= ($socio['estado_civil'] ?? '') === 'union_libre' ? 'selected' : '' ?>>Unión Libre</option>
-                </select>
-            </div>
-            <?php if ($action === 'editar'): ?>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Estatus</label>
-                <select name="estatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="activo" <?= ($socio['estatus'] ?? '') === 'activo' ? 'selected' : '' ?>>Activo</option>
-                    <option value="inactivo" <?= ($socio['estatus'] ?? '') === 'inactivo' ? 'selected' : '' ?>>Inactivo</option>
-                    <option value="suspendido" <?= ($socio['estatus'] ?? '') === 'suspendido' ? 'selected' : '' ?>>Suspendido</option>
-                </select>
-            </div>
-            <?php endif; ?>
         </div>
     </div>
     
-    <!-- Contacto -->
+    <!-- Fechas y Categorización -->
     <div class="p-6 border-b border-gray-200">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">
-            <i class="fas fa-phone text-green-500 mr-2"></i> Información de Contacto
+            <i class="fas fa-calendar-alt text-purple-500 mr-2"></i> Fechas y Categorización
         </h3>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
-                <input type="tel" name="telefono" value="<?= htmlspecialchars($socio['telefono'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Celular</label>
-                <input type="tel" name="celular" value="<?= htmlspecialchars($socio['celular'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
-                <input type="email" name="email" value="<?= htmlspecialchars($socio['email'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-        </div>
-    </div>
-    
-    <!-- Dirección -->
-    <div class="p-6 border-b border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">
-            <i class="fas fa-map-marker-alt text-red-500 mr-2"></i> Dirección
-        </h3>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div class="md:col-span-2">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Dirección (Calle y Número)</label>
-                <input type="text" name="direccion" value="<?= htmlspecialchars($socio['direccion'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-        </div>
         
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Colonia</label>
-                <input type="text" name="colonia" value="<?= htmlspecialchars($socio['colonia'] ?? '') ?>"
+                <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Inicio</label>
+                <input type="date" name="fechainicio" value="<?= htmlspecialchars($socio['fechainicio'] ?? $socio['fecha_alta'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Fecha Cancelación</label>
+                <input type="date" name="fechacanc" value="<?= htmlspecialchars($socio['fechacanc'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                <input type="text" name="categoria" value="<?= htmlspecialchars($socio['categoria'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Edo. Plaza</label>
+                <input type="text" name="edoplaza" value="<?= htmlspecialchars($socio['edoplaza'] ?? '') ?>"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
             </div>
             <div>
@@ -149,84 +141,75 @@
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Estado</label>
-                <input type="text" name="estado" value="<?= htmlspecialchars($socio['estado'] ?? 'Querétaro') ?>"
+                <label class="block text-sm font-medium text-gray-700 mb-1">Zona de Pago</label>
+                <input type="text" name="znapago" value="<?= htmlspecialchars($socio['znapago'] ?? '') ?>"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Código Postal</label>
-                <input type="text" name="codigo_postal" value="<?= htmlspecialchars($socio['codigo_postal'] ?? '') ?>" maxlength="5"
+                <label class="block text-sm font-medium text-gray-700 mb-1">Región</label>
+                <input type="text" name="region" value="<?= htmlspecialchars($socio['region'] ?? '') ?>"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
             </div>
         </div>
     </div>
     
-    <!-- Información Laboral -->
+    <!-- Contacto -->
     <div class="p-6 border-b border-gray-200">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">
-            <i class="fas fa-briefcase text-purple-500 mr-2"></i> Información Laboral
+            <i class="fas fa-phone text-green-500 mr-2"></i> Contacto
         </h3>
         
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Unidad de Trabajo</label>
-                <select name="unidad_trabajo_id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
-                    <option value="">Seleccionar...</option>
-                    <?php foreach ($unidades as $unidad): ?>
-                    <option value="<?= $unidad['id'] ?>" <?= ($socio['unidad_trabajo_id'] ?? '') == $unidad['id'] ? 'selected' : '' ?>>
-                        <?= htmlspecialchars($unidad['nombre']) ?>
-                    </option>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                <input type="tel" name="telefono" value="<?= htmlspecialchars($socio['telefono'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                <input type="email" name="correo" value="<?= htmlspecialchars($socio['correo'] ?? $socio['email'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+        </div>
+    </div>
+    
+    <!-- Acceso al Sistema -->
+    <div class="p-6 border-b border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">
+            <i class="fas fa-lock text-red-500 mr-2"></i> Acceso al Sistema
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Usuario <span class="text-gray-400 text-xs">(por defecto RFC)</span></label>
+                <input type="text" name="usuario" value="<?= htmlspecialchars($socio['usuario'] ?? $socio['rfc'] ?? '') ?>"
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    <?= $action === 'crear' ? 'Contraseña' : 'Nueva Contraseña' ?>
+                    <?= $action === 'editar' ? '<span class="text-gray-400 text-xs">(dejar vacío para no cambiar)</span>' : '' ?>
+                </label>
+                <input type="password" name="pass" 
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Estado Laboral</label>
+                <select name="estado" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                    <?php
+                    $estadoActual = strtoupper($socio['estado'] ?? 'ACTIVO');
+                    $estadosLaborales = ['ACTIVO','JUBILADO','COMISIONADO','LICENCIA','BAJA','INACTIVO'];
+                    foreach ($estadosLaborales as $est):
+                    ?>
+                    <option value="<?= $est ?>" <?= $estadoActual === $est ? 'selected' : '' ?>><?= $est ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Puesto</label>
-                <input type="text" name="puesto" value="<?= htmlspecialchars($socio['puesto'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Número de Empleado</label>
-                <input type="text" name="numero_empleado" value="<?= htmlspecialchars($socio['numero_empleado'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Fecha de Ingreso</label>
-                <input type="date" name="fecha_ingreso_trabajo" value="<?= htmlspecialchars($socio['fecha_ingreso_trabajo'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Salario Mensual</label>
-                <div class="relative">
-                    <span class="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500">$</span>
-                    <input type="number" name="salario_mensual" value="<?= htmlspecialchars($socio['salario_mensual'] ?? '') ?>" 
-                           step="0.01" min="0"
-                           class="w-full pl-8 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Beneficiario -->
-    <div class="p-6 border-b border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">
-            <i class="fas fa-users text-orange-500 mr-2"></i> Beneficiario
-        </h3>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Nombre del Beneficiario</label>
-                <input type="text" name="beneficiario_nombre" value="<?= htmlspecialchars($socio['beneficiario_nombre'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Parentesco</label>
-                <input type="text" name="beneficiario_parentesco" value="<?= htmlspecialchars($socio['beneficiario_parentesco'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Teléfono del Beneficiario</label>
-                <input type="tel" name="beneficiario_telefono" value="<?= htmlspecialchars($socio['beneficiario_telefono'] ?? '') ?>"
-                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+            <div class="flex items-center pt-6">
+                <input type="checkbox" name="cambio" id="cambio" value="1"
+                       <?= !empty($socio['cambio']) ? 'checked' : '' ?>
+                       class="w-4 h-4 text-blue-600 rounded border-gray-300">
+                <label for="cambio" class="ml-2 text-sm font-medium text-gray-700">Requiere cambio de contraseña</label>
             </div>
         </div>
     </div>
@@ -241,7 +224,6 @@
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Adjuntar Identificación</label>
                 <div class="flex items-center space-x-4">
-                    <!-- File Upload -->
                     <div class="flex-1">
                         <input type="file" name="identificacion_oficial" id="identificacion_oficial" 
                                accept="image/*" capture="environment"
@@ -249,7 +231,6 @@
                                onchange="previewImage(this)">
                         <p class="text-xs text-gray-500 mt-1">Formatos: JPG, PNG, JPEG. Max 5MB</p>
                     </div>
-                    <!-- Camera Button for Mobile -->
                     <button type="button" onclick="openCamera()" 
                             class="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition"
                             title="Tomar foto con cámara">
@@ -257,7 +238,6 @@
                     </button>
                 </div>
                 
-                <!-- Image Preview -->
                 <div id="imagePreviewContainer" class="mt-4 hidden">
                     <p class="text-sm font-medium text-gray-700 mb-2">Vista previa:</p>
                     <img id="imagePreview" src="" alt="Vista previa" 
@@ -382,7 +362,6 @@ function takePhoto() {
     canvas.getContext('2d').drawImage(video, 0, 0);
     
     canvas.toBlob(function(blob) {
-        // Generate a unique file name using timestamp and random string
         const uniqueId = Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
         const file = new File([blob], 'identificacion_' + uniqueId + '.jpg', { type: 'image/jpeg' });
         const dataTransfer = new DataTransfer();

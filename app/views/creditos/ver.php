@@ -122,6 +122,24 @@
             <?php endif; ?>
         </div>
         
+        <!-- Campos Personalizados -->
+        <?php if (!empty($camposPersonalizados)): ?>
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                <i class="fas fa-list-alt text-purple-500 mr-2"></i> Información Adicional del Crédito
+            </h3>
+            
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <?php foreach ($camposPersonalizados as $cp): ?>
+                <div>
+                    <label class="text-sm text-gray-500"><?= htmlspecialchars($cp['campo_etiqueta']) ?></label>
+                    <p class="font-medium"><?= htmlspecialchars($cp['valor'] ?? '-') ?></p>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+        
         <!-- Tabla de Amortización Preview -->
         <?php if (!empty($amortizacion)): ?>
         <div class="bg-white rounded-xl shadow-sm overflow-hidden">

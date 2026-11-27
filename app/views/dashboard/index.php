@@ -77,6 +77,7 @@
 
 <!-- Quick Actions & Pending -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <?php if (!$isSocioUser): ?>
     <!-- Acciones Rápidas -->
     <div class="bg-white rounded-xl shadow-sm p-6">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">
@@ -105,9 +106,10 @@
             </a>
         </div>
     </div>
+    <?php endif; ?>
     
     <!-- Solicitudes Pendientes -->
-    <div class="bg-white rounded-xl shadow-sm p-6 lg:col-span-2">
+    <div class="bg-white rounded-xl shadow-sm p-6 <?= $isSocioUser ? 'lg:col-span-3' : 'lg:col-span-2' ?>">
         <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold text-gray-800">
                 <i class="fas fa-clock text-orange-500 mr-2"></i> Solicitudes Pendientes
@@ -178,7 +180,7 @@
 </div>
 
 <!-- Recent Activities -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+<div class="grid grid-cols-1 <?= $isSocioUser ? '' : 'lg:grid-cols-2' ?> gap-6">
     <!-- Últimos Movimientos -->
     <div class="bg-white rounded-xl shadow-sm p-6">
         <div class="flex items-center justify-between mb-4">
@@ -211,6 +213,7 @@
     </div>
     
     <!-- Socios Recientes -->
+    <?php if (!$isSocioUser): ?>
     <div class="bg-white rounded-xl shadow-sm p-6">
         <div class="flex items-center justify-between mb-4">
             <h3 class="text-lg font-semibold text-gray-800">
@@ -240,6 +243,7 @@
             <?php endforeach; ?>
         </div>
     </div>
+    <?php endif; ?>
 </div>
 
 <script>

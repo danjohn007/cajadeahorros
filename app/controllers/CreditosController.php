@@ -17,25 +17,43 @@ class CreditosController extends Controller {
         $estatus = $_GET['estatus'] ?? '';
         $tipo = $_GET['tipo'] ?? '';
         
+        // For socios role, only show their own active credits
+        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $socioId = null;
+        if ($isSocioUser) {
+            $socioId = $this->getSocioIdForCurrentUser();
+            if (!$socioId) {
+                $this->setFlash('error', 'No tienes créditos vinculados a tu usuario');
+                $this->redirect('dashboard');
+                return;
+            }
+        }
+        
         // Estadísticas
         $stats = $this->getStats();
         
         $conditions = '1=1';
         $params = [];
         
-        if ($search) {
-            $conditions .= " AND (s.nombre LIKE :search1 OR s.apellido_paterno LIKE :search2 OR c.numero_credito LIKE :search3)";
-            $params['search1'] = "%{$search}%";
-            $params['search2'] = "%{$search}%";
-            $params['search3'] = "%{$search}%";
-        }
-        if ($estatus) {
-            $conditions .= " AND c.estatus = :estatus";
-            $params['estatus'] = $estatus;
-        }
-        if ($tipo) {
-            $conditions .= " AND c.tipo_credito_id = :tipo";
-            $params['tipo'] = $tipo;
+        if ($isSocioUser) {
+            // Socios only see their own active credits
+            $conditions .= " AND c.socio_id = :socio_id AND c.estatus IN ('activo', 'formalizado')";
+            $params['socio_id'] = $socioId;
+        } else {
+            if ($search) {
+                $conditions .= " AND (s.nombre LIKE :search1 OR s.apellido_paterno LIKE :search2 OR c.numero_credito LIKE :search3)";
+                $params['search1'] = "%{$search}%";
+                $params['search2'] = "%{$search}%";
+                $params['search3'] = "%{$search}%";
+            }
+            if ($estatus) {
+                $conditions .= " AND c.estatus = :estatus";
+                $params['estatus'] = $estatus;
+            }
+            if ($tipo) {
+                $conditions .= " AND c.tipo_credito_id = :tipo";
+                $params['tipo'] = $tipo;
+            }
         }
         
         $total = $this->db->fetch(
@@ -79,7 +97,7 @@ class CreditosController extends Controller {
     }
     
     public function solicitud() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'creditos', 'operativo', 'programador']);
         
         $socioId = $this->params['id'] ?? ($_GET['socio'] ?? null);
         $errors = [];
@@ -194,6 +212,22 @@ class CreditosController extends Controller {
                         $creditoId
                     );
                     
+                    // Guardar valores de campos personalizados
+                    $camposPersonalizados = $this->db->fetchAll(
+                        "SELECT id FROM tipo_credito_campos WHERE tipo_credito_id = ? AND activo = 1",
+                        [$data['tipo_credito_id']]
+                    );
+                    foreach ($camposPersonalizados as $campo) {
+                        $key = 'campo_' . $campo['id'];
+                        if (isset($data[$key]) && $data[$key] !== '') {
+                            $this->db->insert('credito_campos_valores', [
+                                'credito_id' => $creditoId,
+                                'campo_id' => $campo['id'],
+                                'valor' => $data[$key]
+                            ]);
+                        }
+                    }
+                    
                     $this->setFlash('success', 'Solicitud de crédito creada exitosamente');
                     $this->redirect('creditos/ver/' . $creditoId);
                     
@@ -256,12 +290,23 @@ class CreditosController extends Controller {
             ['id' => $id]
         );
         
+        // Obtener campos personalizados con sus valores
+        $camposPersonalizados = $this->db->fetchAll(
+            "SELECT tcc.campo_etiqueta, tcc.campo_tipo, ccv.valor
+             FROM credito_campos_valores ccv
+             JOIN tipo_credito_campos tcc ON ccv.campo_id = tcc.id
+             WHERE ccv.credito_id = :id
+             ORDER BY tcc.orden, tcc.id",
+            ['id' => $id]
+        );
+        
         $this->view('creditos/ver', [
             'pageTitle' => 'Detalle de Crédito',
             'credito' => $credito,
             'amortizacion' => $amortizacion,
             'pagos' => $pagos,
-            'documentos' => $documentos
+            'documentos' => $documentos,
+            'camposPersonalizados' => $camposPersonalizados
         ]);
     }
     
@@ -370,7 +415,7 @@ class CreditosController extends Controller {
     }
     
     public function pago() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'creditos', 'operativo', 'programador']);
         
         $id = $this->params['id'] ?? 0;
         
@@ -640,239 +685,431 @@ class CreditosController extends Controller {
         }
     }
     
-    /**
-     * Generación de propuestas de crédito
-     */
-    public function propuesta($id = null) {
-        if ($id) {
-            $credito = $this->db->fetch(
-                "SELECT c.*, s.nombre, s.apellido_paterno, s.fecha_nacimiento,
-                        pf.nombre as producto_nombre, pf.tasa_interes_min, pf.tasa_interes_max
-                 FROM creditos c
-                 JOIN socios s ON c.socio_id = s.id
-                 LEFT JOIN productos_financieros pf ON c.producto_financiero_id = pf.id
-                 WHERE c.id = ?",
-                [$id]
-            );
+    public function tipos() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+        
+        // Obtener todos los tipos de crédito con su cantidad de campos
+        $tipos = $this->db->fetchAll(
+            "SELECT tc.*, 
+                    COUNT(tcc.id) as total_campos
+             FROM tipos_credito tc
+             LEFT JOIN tipo_credito_campos tcc ON tc.id = tcc.tipo_credito_id AND tcc.activo = 1
+             GROUP BY tc.id
+             ORDER BY tc.nombre"
+        );
+        
+        $this->view('creditos/tipos', [
+            'pageTitle' => 'Tipos de Crédito',
+            'tipos' => $tipos
+        ]);
+    }
+
+    public function solicitudIngreso() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+
+        $tipo = $this->db->fetch(
+            "SELECT id FROM tipos_credito WHERE nombre = :nombre LIMIT 1",
+            ['nombre' => 'Solicitud de Ingreso al Sistema']
+        );
+
+        if (!$tipo) {
+            $this->setFlash('error', 'No se encontró el formulario "Solicitud de Ingreso al Sistema". Ejecuta el script database/update_v2.9.sql.');
+            $this->redirect('creditos/tipos');
+            return;
+        }
+
+        $this->redirect('creditos/tipo/' . $tipo['id'] . '/campos');
+    }
+    
+    public function constructor() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+        
+        // Obtener todos los tipos de crédito activos
+        $tipos = $this->db->fetchAll(
+            "SELECT tc.*, 
+                    COUNT(tcc.id) as total_campos
+             FROM tipos_credito tc
+             LEFT JOIN tipo_credito_campos tcc ON tc.id = tcc.tipo_credito_id AND tcc.activo = 1
+             WHERE tc.activo = 1
+             GROUP BY tc.id
+             ORDER BY tc.nombre"
+        );
+        
+        $this->view('creditos/constructor', [
+            'pageTitle' => 'Constructor de Formularios',
+            'tipos' => $tipos
+        ]);
+    }
+    
+    public function tipoCampos() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+        
+        $tipoId = intval($this->params['id'] ?? 0);
+        
+        if ($tipoId <= 0) {
+            $this->setFlash('error', 'ID de tipo de crédito inválido');
+            $this->redirect('creditos/tipos');
+            return;
+        }
+        
+        // Obtener información del tipo de crédito
+        $tipoCred = $this->db->fetch(
+            "SELECT * FROM tipos_credito WHERE id = ?",
+            [$tipoId]
+        );
+        
+        if (!$tipoCred) {
+            $this->setFlash('error', 'Tipo de crédito no encontrado');
+            $this->redirect('creditos/tipos');
+            return;
+        }
+        
+        // Obtener campos del tipo de crédito
+        $campos = $this->db->fetchAll(
+            "SELECT * FROM tipo_credito_campos 
+             WHERE tipo_credito_id = ? AND activo = 1
+             ORDER BY orden, id",
+            [$tipoId]
+        );
+        
+        // Si es una petición POST (guardar/actualizar campos)
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             
-            if (!$credito) {
-                $this->redirect('/creditos');
+            $action = $_POST['action'] ?? '';
+            
+            // Handle individual field save from modal form
+            if (isset($_POST['campo_tipo']) && !empty($_POST['campo_etiqueta']) && !empty($_POST['campo_nombre'])) {
+                $campoId = intval($_POST['campo_id'] ?? 0);
+                $campoTipo = $_POST['campo_tipo'];
+                $campoEtiqueta = trim($_POST['campo_etiqueta']);
+                $campoNombre = trim($_POST['campo_nombre']);
+                $campoPlaceholder = trim($_POST['campo_placeholder'] ?? '');
+                $campoOpciones = trim($_POST['campo_opciones'] ?? '');
+                $esRequerido = isset($_POST['es_requerido']) ? 1 : 0;
+                
+                // Validate tipo
+                $allowedTypes = ['text', 'number', 'email', 'tel', 'date', 'textarea', 'select', 'checkbox', 'radio', 'file', 'titulo'];
+                if (!in_array($campoTipo, $allowedTypes)) {
+                    $this->setFlash('error', 'Tipo de campo inválido');
+                    $this->redirect("creditos/tipo/{$tipoId}/campos");
+                    return;
+                }
+                
+                // Process opciones for select and radio
+                $opcionesJson = null;
+                if (($campoTipo === 'select' || $campoTipo === 'radio') && !empty($campoOpciones)) {
+                    $opcionesArray = array_filter(
+                        array_map('trim', explode("\n", $campoOpciones)),
+                        function($value) { return $value !== ''; }
+                    );
+                    $opcionesJson = json_encode($opcionesArray);
+                }
+                
+                // Get max orden for new fields
+                $maxOrdenResult = $this->db->fetch(
+                    "SELECT COALESCE(MAX(orden), 0) as max_orden FROM tipo_credito_campos WHERE tipo_credito_id = ? AND activo = 1",
+                    [$tipoId]
+                );
+                $maxOrden = $maxOrdenResult ? $maxOrdenResult['max_orden'] : 0;
+                
+                try {
+                    if ($campoId > 0) {
+                        // Verify field exists and belongs to this tipo_credito_id
+                        $existingField = $this->db->fetch(
+                            "SELECT id FROM tipo_credito_campos WHERE id = ? AND tipo_credito_id = ?",
+                            [$campoId, $tipoId]
+                        );
+                        
+                        if (!$existingField) {
+                            $this->setFlash('error', 'Campo no encontrado o no pertenece a este tipo de crédito');
+                            $this->redirect("creditos/tipo/{$tipoId}/campos");
+                            return;
+                        }
+                        
+                        // Update existing field
+                        $this->db->update('tipo_credito_campos', [
+                            'campo_etiqueta' => $campoEtiqueta,
+                            'campo_nombre' => $campoNombre,
+                            'campo_tipo' => $campoTipo,
+                            'campo_placeholder' => $campoPlaceholder,
+                            'campo_opciones' => $opcionesJson,
+                            'es_requerido' => $esRequerido,
+                            'updated_at' => date('Y-m-d H:i:s')
+                        ], 'id = :id', ['id' => $campoId]);
+                        
+                        $this->logAction('ACTUALIZAR_CAMPO_CREDITO', "Campo actualizado: {$campoEtiqueta}", 'tipo_credito_campos', $campoId);
+                        $this->setFlash('success', 'Campo actualizado exitosamente');
+                    } else {
+                        // Insert new field
+                        $this->db->insert('tipo_credito_campos', [
+                            'tipo_credito_id' => $tipoId,
+                            'campo_nombre' => $campoNombre,
+                            'campo_etiqueta' => $campoEtiqueta,
+                            'campo_tipo' => $campoTipo,
+                            'campo_placeholder' => $campoPlaceholder,
+                            'campo_opciones' => $opcionesJson,
+                            'es_requerido' => $esRequerido,
+                            'orden' => $maxOrden + 1,
+                            'activo' => 1,
+                            'created_at' => date('Y-m-d H:i:s')
+                        ]);
+                        
+                        $newId = $this->db->lastInsertId();
+                        $this->logAction('CREAR_CAMPO_CREDITO', "Nuevo campo creado: {$campoEtiqueta}", 'tipo_credito_campos', $newId);
+                        $this->setFlash('success', 'Campo agregado exitosamente');
+                    }
+                    
+                    $this->redirect("creditos/tipo/{$tipoId}/campos");
+                    return;
+                } catch (Exception $e) {
+                    $this->setFlash('error', 'Error al guardar el campo: ' . $e->getMessage());
+                    $this->redirect("creditos/tipo/{$tipoId}/campos");
+                    return;
+                }
+            }
+            
+            if ($action === 'guardar_campos') {
+                // Guardar orden y configuración de campos
+                $camposData = json_decode($_POST['campos'] ?? '[]', true);
+                
+                // Validate JSON data
+                if (!is_array($camposData)) {
+                    $this->json(['success' => false, 'message' => 'Datos de campos inválidos'], 400);
+                    return;
+                }
+                
+                foreach ($camposData as $index => $campo) {
+                    // Validate campo data
+                    if (!is_array($campo)) {
+                        continue;
+                    }
+                    
+                    if (isset($campo['id']) && intval($campo['id']) > 0) {
+                        // Actualizar campo existente
+                        $this->db->update('tipo_credito_campos', [
+                            'orden' => $index + 1,
+                            'campo_etiqueta' => trim($campo['etiqueta'] ?? ''),
+                            'es_requerido' => isset($campo['requerido']) ? 1 : 0,
+                            'campo_placeholder' => trim($campo['placeholder'] ?? '')
+                        ], ['id' => intval($campo['id'])]);
+                    } else {
+                        // Nuevo campo
+                        $campoTipo = $campo['tipo'] ?? 'text';
+                        $allowedTypes = ['text', 'number', 'email', 'tel', 'date', 'textarea', 'select', 'checkbox', 'radio', 'file', 'titulo'];
+                        if (!in_array($campoTipo, $allowedTypes)) {
+                            $campoTipo = 'text';
+                        }
+                        
+                        $this->db->insert('tipo_credito_campos', [
+                            'tipo_credito_id' => $tipoId,
+                            'campo_nombre' => trim($campo['nombre'] ?? ''),
+                            'campo_etiqueta' => trim($campo['etiqueta'] ?? ''),
+                            'campo_tipo' => $campoTipo,
+                            'campo_placeholder' => trim($campo['placeholder'] ?? ''),
+                            'es_requerido' => isset($campo['requerido']) ? 1 : 0,
+                            'orden' => $index + 1,
+                            'activo' => 1
+                        ]);
+                    }
+                }
+                
+                $this->logAction('ACTUALIZAR_CAMPOS_TIPO_CREDITO', "Campos actualizados para tipo de crédito: {$tipoCred['nombre']}", 'tipo_credito_campos', $tipoId);
+                $this->json(['success' => true, 'message' => 'Campos guardados exitosamente']);
                 return;
             }
             
-            // Calcular edad
-            $edad = floor((time() - strtotime($credito['fecha_nacimiento'])) / (365.25 * 24 * 60 * 60));
-            
-            $this->view('creditos/propuesta', [
-                'pageTitle' => 'Propuesta de Crédito',
-                'credito' => $credito,
-                'edad' => $edad
-            ]);
-        } else {
-            $this->redirect('/creditos');
-        }
-    }
-    
-    /**
-     * Configuración de motor de reglas de crédito
-     */
-    public function motorReglas() {
-        $this->requireAuth(['administrador']);
-        
-        $politicas = $this->db->fetchAll(
-            "SELECT pc.*, pf.nombre as producto_nombre
-             FROM politicas_credito pc
-             LEFT JOIN productos_financieros pf ON pc.producto_id = pf.id
-             ORDER BY pc.activo DESC, pc.nombre"
-        );
-        
-        $this->view('creditos/motor_reglas', [
-            'pageTitle' => 'Motor de Reglas de Crédito',
-            'politicas' => $politicas
-        ]);
-    }
-    
-    /**
-     * Ejecución de políticas de crédito
-     */
-    public function ejecutarPoliticas($credito_id) {
-        $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$credito_id]);
-        
-        if (!$credito) {
-            $this->jsonResponse(['success' => false, 'message' => 'Crédito no encontrado'], 404);
-            return;
-        }
-        
-        $socio = $this->db->fetch("SELECT * FROM socios WHERE id = ?", [$credito['socio_id']]);
-        
-        // Validar edad vs plazo
-        $edad = floor((time() - strtotime($socio['fecha_nacimiento'])) / (365.25 * 24 * 60 * 60));
-        $plazo_maximo = ($edad >= 69) ? 12 : 999;
-        
-        $validaciones = [
-            'edad_plazo' => [
-                'valido' => $credito['plazo_meses'] <= $plazo_maximo,
-                'mensaje' => $credito['plazo_meses'] <= $plazo_maximo ? 'OK' : "El plazo máximo para la edad del solicitante es $plazo_maximo meses"
-            ]
-        ];
-        
-        // Validar requiere aval
-        if ($credito['producto_financiero_id']) {
-            $producto = $this->db->fetch(
-                "SELECT * FROM productos_financieros WHERE id = ?",
-                [$credito['producto_financiero_id']]
-            );
-            
-            if ($producto && $producto['requiere_aval'] && $credito['monto_solicitado'] >= $producto['monto_requiere_aval']) {
-                $avales_count = $this->db->fetch(
-                    "SELECT COUNT(*) as total FROM avales_obligados WHERE credito_id = ? AND activo = 1",
-                    [$credito_id]
-                )['total'];
-                
-                $validaciones['requiere_aval'] = [
-                    'valido' => $avales_count > 0,
-                    'mensaje' => $avales_count > 0 ? 'OK' : 'Este crédito requiere al menos un aval'
-                ];
-            }
-        }
-        
-        $this->jsonResponse([
-            'success' => true,
-            'validaciones' => $validaciones,
-            'todas_validas' => !in_array(false, array_column($validaciones, 'valido'))
-        ]);
-    }
-    
-    /**
-     * Documentación de garantías y avales
-     */
-    public function garantiasAvales($credito_id) {
-        $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$credito_id]);
-        
-        if (!$credito) {
-            $this->redirect('/creditos');
-            return;
-        }
-        
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            try {
-                $tipo = $_POST['tipo'] ?? 'aval';
-                
-                if ($tipo === 'garantia') {
-                    $this->db->insert('garantias', [
-                        'credito_id' => $credito_id,
-                        'tipo' => $_POST['tipo_garantia'],
-                        'descripcion' => $_POST['descripcion'],
-                        'valor_estimado' => $_POST['valor_estimado'],
-                        'fecha_valuacion' => date('Y-m-d'),
-                        'activo' => 1
-                    ]);
+            if ($action === 'eliminar_campo') {
+                $campoId = intval($_POST['campo_id'] ?? 0);
+                if ($campoId > 0) {
+                    $this->db->update('tipo_credito_campos', ['activo' => 0], ['id' => $campoId]);
+                    $this->json(['success' => true, 'message' => 'Campo eliminado']);
                 } else {
-                    $this->db->insert('avales_obligados', [
-                        'credito_id' => $credito_id,
-                        'tipo' => $_POST['tipo_aval'],
-                        'nombre' => $_POST['nombre'],
-                        'apellido_paterno' => $_POST['apellido_paterno'],
-                        'apellido_materno' => $_POST['apellido_materno'],
-                        'rfc' => $_POST['rfc'],
-                        'curp' => $_POST['curp'],
-                        'telefono' => $_POST['telefono'],
-                        'direccion' => $_POST['direccion'],
-                        'activo' => 1
-                    ]);
+                    $this->json(['success' => false, 'message' => 'ID de campo inválido'], 400);
                 }
-                
-                $this->setFlashMessage('Registro agregado correctamente', 'success');
-                $this->redirect('/creditos/garantias-avales/' . $credito_id);
-            } catch (Exception $e) {
-                $this->setFlashMessage('Error al agregar registro', 'error');
+                return;
             }
         }
         
-        $avales = $this->db->fetchAll(
-            "SELECT * FROM avales_obligados WHERE credito_id = ? AND activo = 1",
-            [$credito_id]
-        );
-        
-        $garantias = $this->db->fetchAll(
-            "SELECT * FROM garantias WHERE credito_id = ? AND activo = 1",
-            [$credito_id]
-        );
-        
-        $this->view('creditos/garantias_avales', [
-            'pageTitle' => 'Garantías y Avales',
-            'credito' => $credito,
-            'avales' => $avales,
-            'garantias' => $garantias
+        $this->view('creditos/tipo_campos', [
+            'pageTitle' => 'Constructor de Formularios - ' . $tipoCred['nombre'],
+            'tipoCred' => $tipoCred,
+            'campos' => $campos
         ]);
     }
     
-    /**
-     * Gestión de comité de crédito
-     */
-    public function comite() {
-        $this->requireAuth(['administrador', 'operativo']);
+    public function tipoCrear() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
         
-        // Solicitudes pendientes de revisión
-        $solicitudes = $this->db->fetchAll(
-            "SELECT c.*, s.nombre, s.apellido_paterno,
-                    pf.nombre as producto_nombre
-             FROM creditos c
-             JOIN socios s ON c.socio_id = s.id
-             LEFT JOIN productos_financieros pf ON c.producto_financiero_id = pf.id
-             WHERE c.estatus = 'revision'
-             ORDER BY c.fecha_solicitud ASC"
-        );
+        $errors = [];
+        $success = '';
         
-        $this->view('creditos/comite', [
-            'pageTitle' => 'Comité de Crédito',
-            'solicitudes' => $solicitudes
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
+            
+            $nombre = $this->sanitize($_POST['nombre'] ?? '');
+            $descripcion = $this->sanitize($_POST['descripcion'] ?? '');
+            $tasa_interes = floatval($_POST['tasa_interes'] ?? 0) / 100; // Convertir de porcentaje a decimal
+            $plazo_minimo = intval($_POST['plazo_minimo'] ?? 0);
+            $plazo_maximo = intval($_POST['plazo_maximo'] ?? 0);
+            $monto_minimo = floatval($_POST['monto_minimo'] ?? 0);
+            $monto_maximo = floatval($_POST['monto_maximo'] ?? 0);
+            $requisitos = $this->sanitize($_POST['requisitos'] ?? '');
+            $activo = isset($_POST['activo']) ? 1 : 0;
+            
+            // Validaciones
+            if (empty($nombre)) {
+                $errors[] = 'El nombre del tipo de crédito es requerido';
+            }
+            if ($tasa_interes <= 0) {
+                $errors[] = 'La tasa de interés debe ser mayor a 0';
+            }
+            if ($plazo_minimo <= 0 || $plazo_maximo <= 0) {
+                $errors[] = 'Los plazos deben ser mayores a 0';
+            }
+            if ($plazo_minimo > $plazo_maximo) {
+                $errors[] = 'El plazo mínimo no puede ser mayor al plazo máximo';
+            }
+            if ($monto_minimo <= 0 || $monto_maximo <= 0) {
+                $errors[] = 'Los montos deben ser mayores a 0';
+            }
+            if ($monto_minimo > $monto_maximo) {
+                $errors[] = 'El monto mínimo no puede ser mayor al monto máximo';
+            }
+            
+            if (empty($errors)) {
+                try {
+                    $this->db->execute(
+                        "INSERT INTO tipos_credito (nombre, descripcion, tasa_interes, plazo_minimo, plazo_maximo, 
+                                                     monto_minimo, monto_maximo, requisitos, activo, created_at, updated_at) 
+                         VALUES (:nombre, :descripcion, :tasa_interes, :plazo_minimo, :plazo_maximo, 
+                                 :monto_minimo, :monto_maximo, :requisitos, :activo, NOW(), NOW())",
+                        [
+                            'nombre' => $nombre,
+                            'descripcion' => $descripcion,
+                            'tasa_interes' => $tasa_interes,
+                            'plazo_minimo' => $plazo_minimo,
+                            'plazo_maximo' => $plazo_maximo,
+                            'monto_minimo' => $monto_minimo,
+                            'monto_maximo' => $monto_maximo,
+                            'requisitos' => $requisitos,
+                            'activo' => $activo
+                        ]
+                    );
+                    
+                    $this->logAction('CREAR_TIPO_CREDITO', "Se creó el tipo de crédito: {$nombre}", 'tipos_credito', $this->db->lastInsertId());
+                    $this->redirect('/creditos/tipos?success=Tipo de crédito creado exitosamente');
+                } catch (Exception $e) {
+                    $errors[] = 'Error al crear el tipo de crédito: ' . $e->getMessage();
+                }
+            }
+        }
+        
+        $this->view('creditos/tipo_crear', [
+            'pageTitle' => 'Nuevo Tipo de Crédito',
+            'errors' => $errors,
+            'success' => $success
         ]);
     }
     
-    /**
-     * Autorización y rechazo de solicitudes (ampliación del método autorizar)
-     */
-    public function rechazar($id) {
-        $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$id]);
+    public function tipoEditar() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
         
-        if (!$credito) {
-            $this->redirect('/creditos');
+        $tipoId = intval($this->params['id'] ?? 0);
+        
+        if ($tipoId <= 0) {
+            $this->redirect('/creditos/tipos?error=ID de tipo de crédito inválido');
             return;
         }
         
+        $tipo = $this->db->fetch("SELECT * FROM tipos_credito WHERE id = :id", ['id' => $tipoId]);
+        
+        if (!$tipo) {
+            $this->redirect('/creditos/tipos?error=Tipo de crédito no encontrado');
+            return;
+        }
+        
+        $errors = [];
+        $success = '';
+        
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            try {
-                $motivo_rechazo = $_POST['motivo_rechazo'] ?? '';
-                
-                if (empty($motivo_rechazo)) {
-                    throw new Exception('Debe especificar el motivo del rechazo');
+            $this->validateCsrf();
+            
+            $nombre = $this->sanitize($_POST['nombre'] ?? '');
+            $descripcion = $this->sanitize($_POST['descripcion'] ?? '');
+            $tasa_interes = floatval($_POST['tasa_interes'] ?? 0) / 100; // Convertir de porcentaje a decimal
+            $plazo_minimo = intval($_POST['plazo_minimo'] ?? 0);
+            $plazo_maximo = intval($_POST['plazo_maximo'] ?? 0);
+            $monto_minimo = floatval($_POST['monto_minimo'] ?? 0);
+            $monto_maximo = floatval($_POST['monto_maximo'] ?? 0);
+            $requisitos = $this->sanitize($_POST['requisitos'] ?? '');
+            $activo = isset($_POST['activo']) ? 1 : 0;
+            
+            // Validaciones
+            if (empty($nombre)) {
+                $errors[] = 'El nombre del tipo de crédito es requerido';
+            }
+            if ($tasa_interes <= 0) {
+                $errors[] = 'La tasa de interés debe ser mayor a 0';
+            }
+            if ($plazo_minimo <= 0 || $plazo_maximo <= 0) {
+                $errors[] = 'Los plazos deben ser mayores a 0';
+            }
+            if ($plazo_minimo > $plazo_maximo) {
+                $errors[] = 'El plazo mínimo no puede ser mayor al plazo máximo';
+            }
+            if ($monto_minimo <= 0 || $monto_maximo <= 0) {
+                $errors[] = 'Los montos deben ser mayores a 0';
+            }
+            if ($monto_minimo > $monto_maximo) {
+                $errors[] = 'El monto mínimo no puede ser mayor al monto máximo';
+            }
+            
+            if (empty($errors)) {
+                try {
+                    $this->db->execute(
+                        "UPDATE tipos_credito 
+                         SET nombre = :nombre, descripcion = :descripcion, tasa_interes = :tasa_interes,
+                             plazo_minimo = :plazo_minimo, plazo_maximo = :plazo_maximo,
+                             monto_minimo = :monto_minimo, monto_maximo = :monto_maximo,
+                             requisitos = :requisitos, activo = :activo, updated_at = NOW()
+                         WHERE id = :id",
+                        [
+                            'id' => $tipoId,
+                            'nombre' => $nombre,
+                            'descripcion' => $descripcion,
+                            'tasa_interes' => $tasa_interes,
+                            'plazo_minimo' => $plazo_minimo,
+                            'plazo_maximo' => $plazo_maximo,
+                            'monto_minimo' => $monto_minimo,
+                            'monto_maximo' => $monto_maximo,
+                            'requisitos' => $requisitos,
+                            'activo' => $activo
+                        ]
+                    );
+                    
+                    $this->logAction('ACTUALIZAR_TIPO_CREDITO', "Se actualizó el tipo de crédito: {$nombre}", 'tipos_credito', $tipoId);
+                    $success = 'Tipo de crédito actualizado exitosamente';
+                    
+                    // Actualizar la variable tipo con los nuevos datos
+                    $tipo = $this->db->fetch("SELECT * FROM tipos_credito WHERE id = :id", ['id' => $tipoId]);
+                } catch (Exception $e) {
+                    $errors[] = 'Error al actualizar el tipo de crédito: ' . $e->getMessage();
                 }
-                
-                $this->db->update('creditos', $id, [
-                    'estatus' => 'rechazado',
-                    'motivo_rechazo' => $motivo_rechazo,
-                    'fecha_rechazo' => date('Y-m-d')
-                ]);
-                
-                $this->logAction(
-                    $_SESSION['user_id'],
-                    'rechazar_credito',
-                    "Crédito rechazado #$id: $motivo_rechazo",
-                    'creditos',
-                    $id
-                );
-                
-                $this->setFlashMessage('Crédito rechazado correctamente', 'success');
-                $this->redirect('/creditos');
-            } catch (Exception $e) {
-                $this->setFlashMessage('Error al rechazar crédito: ' . $e->getMessage(), 'error');
             }
         }
         
-        $this->view('creditos/rechazar', [
-            'pageTitle' => 'Rechazar Solicitud',
-            'credito' => $credito
+        $this->view('creditos/tipo_editar', [
+            'pageTitle' => 'Editar Tipo de Crédito',
+            'tipo' => $tipo,
+            'errors' => $errors,
+            'success' => $success
         ]);
     }
 }

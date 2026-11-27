@@ -11,6 +11,17 @@ class AhorroController extends Controller {
     public function index() {
         $this->requireAuth();
         
+        // Users with 'socios' role may only view their own savings account
+        if ($_SESSION['user_role'] === 'socios') {
+            $socioId = $this->getSocioIdForCurrentUser();
+            if ($socioId) {
+                $this->redirect('ahorro/socio/' . $socioId);
+            } else {
+                $this->setFlash('error', 'No tienes una cuenta de ahorro vinculada a tu usuario');
+                $this->redirect('dashboard');
+            }
+        }
+        
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 15;
         $search = $_GET['q'] ?? '';
@@ -69,6 +80,15 @@ class AhorroController extends Controller {
         
         $socioId = $this->params['id'] ?? 0;
         
+        // Users with 'socios' role may only view their own savings account
+        if ($_SESSION['user_role'] === 'socios') {
+            $linkedSocioId = $this->getSocioIdForCurrentUser();
+            if (!$linkedSocioId || (int)$linkedSocioId !== (int)$socioId) {
+                $this->setFlash('error', 'No tienes permisos para ver esta cuenta');
+                $this->redirect('dashboard');
+            }
+        }
+        
         $socio = $this->db->fetch(
             "SELECT s.*, ut.nombre as unidad_trabajo, u.nombre as asesor_nombre
              FROM socios s
@@ -110,7 +130,7 @@ class AhorroController extends Controller {
     }
     
     public function movimiento() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'tesoreria', 'operativo', 'programador']);
         
         $errors = [];
         $data = [];
@@ -268,20 +288,10 @@ class AhorroController extends Controller {
             }
         }
         
-        // Para búsqueda de socios
-        $socios = $this->db->fetchAll(
-            "SELECT s.id, s.numero_socio, s.nombre, s.apellido_paterno, s.apellido_materno,
-                    ca.saldo, ca.numero_cuenta
-             FROM socios s
-             JOIN cuentas_ahorro ca ON s.id = ca.socio_id
-             WHERE s.estatus = 'activo' AND ca.estatus = 'activa'
-             ORDER BY s.apellido_paterno, s.nombre
-             LIMIT 100"
-        );
+        // No longer need to fetch all socios since we use autocomplete
         
         $this->view('ahorro/movimiento', [
             'pageTitle' => 'Registrar Movimiento de Ahorro',
-            'socios' => $socios,
             'data' => $data,
             'errors' => $errors,
             'movimientoRealizado' => $movimientoRealizado
@@ -304,6 +314,15 @@ class AhorroController extends Controller {
         if (!$cuenta) {
             $this->setFlash('error', 'Cuenta no encontrada');
             $this->redirect('ahorro');
+        }
+        
+        // Users with 'socios' role may only view their own account history
+        if ($_SESSION['user_role'] === 'socios') {
+            $linkedSocioId = $this->getSocioIdForCurrentUser();
+            if (!$linkedSocioId || (int)$linkedSocioId !== (int)$cuenta['socio_id']) {
+                $this->setFlash('error', 'No tienes permisos para ver este historial');
+                $this->redirect('dashboard');
+            }
         }
         
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
@@ -378,6 +397,15 @@ class AhorroController extends Controller {
         if (!$cuenta) {
             $this->setFlash('error', 'Cuenta no encontrada');
             $this->redirect('ahorro');
+        }
+        
+        // Users with 'socios' role may only view their own cardex
+        if ($_SESSION['user_role'] === 'socios') {
+            $linkedSocioId = $this->getSocioIdForCurrentUser();
+            if (!$linkedSocioId || (int)$linkedSocioId !== (int)$cuenta['socio_id']) {
+                $this->setFlash('error', 'No tienes permisos para ver este cardex');
+                $this->redirect('dashboard');
+            }
         }
         
         // Get all movements for the cardex (complete history)

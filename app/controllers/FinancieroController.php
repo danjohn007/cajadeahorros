@@ -8,6 +8,14 @@ require_once CORE_PATH . '/Controller.php';
 
 class FinancieroController extends Controller {
     
+    public function __construct($params = []) {
+        parent::__construct($params);
+        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'socios') {
+            $this->setFlash('error', 'No tienes permisos para acceder a este módulo');
+            $this->redirect('dashboard');
+        }
+    }
+    
     public function index() {
         $this->requireAuth();
         

@@ -1,6 +1,6 @@
 <?php
 /**
- * Vista de Importación de Clientes desde Excel
+ * Vista de Importación de Socios desde Excel
  * Sistema de Gestión Integral de Caja de Ahorros
  */
 ?>
@@ -10,7 +10,7 @@
         <i class="fas fa-arrow-left mr-1"></i> Volver
     </a>
     <h1 class="text-2xl font-bold text-gray-800"><?= htmlspecialchars($pageTitle) ?></h1>
-    <p class="text-gray-600">Importa clientes desde archivos Excel o CSV</p>
+    <p class="text-gray-600">Importa socios desde archivos Excel o CSV</p>
 </div>
 
 <?php if (!empty($errors)): ?>
@@ -111,7 +111,7 @@
             <h3 class="text-sm font-medium text-blue-800 mb-2">
                 <i class="fas fa-download mr-1"></i>Descargar Plantilla
             </h3>
-            <p class="text-sm text-blue-700 mb-3">Descarga la plantilla de Excel con el formato correcto para importar clientes.</p>
+            <p class="text-sm text-blue-700 mb-3">Descarga la plantilla de Excel con el formato correcto para importar socios.</p>
             <a href="<?= url('importar/plantilla') ?>" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm">
                 <i class="fas fa-file-excel mr-2"></i>Descargar Plantilla Excel
             </a>
@@ -137,6 +137,7 @@
                     <li>celular o movil</li>
                     <li>rfc</li>
                     <li>curp</li>
+                    <li>centro_trabajo o centro de trabajo</li>
                 </ul>
             </div>
             

@@ -48,7 +48,8 @@ abstract class Controller {
                            'cartera', 'reportes', 'configuraciones', 'usuarios', 
                            'bitacora', 'auth', 'api', 'membresias', 'crm', 'importar',
                            'financiero', 'auditoria', 'dispositivos', 'pago', 'cliente', 'kyc',
-                           'escrow', 'buro', 'inversionistas', 'soporte'];
+                           'escrow', 'buro', 'inversionistas', 'soporte', 'solicitudes-ingreso',
+                           'tesoreria', 'cnbv', 'analisis', 'politicas'];
         
         $isAllowed = false;
         foreach ($allowedPrefixes as $prefix) {
@@ -93,6 +94,19 @@ abstract class Controller {
         return isset($_SESSION['user_id']);
     }
 
+    /**
+     * Get the socio_id linked to the current user via usuarios_socios table.
+     * Returns null if no linked socio exists.
+     */
+    protected function getSocioIdForCurrentUser() {
+        if (!isset($_SESSION['user_id'])) return null;
+        $vinculo = $this->db->fetch(
+            "SELECT socio_id FROM usuarios_socios WHERE usuario_id = :user_id",
+            ['user_id' => $_SESSION['user_id']]
+        );
+        return $vinculo ? (int)$vinculo['socio_id'] : null;
+    }
+
     protected function getCurrentUser() {
         if ($this->isLoggedIn()) {
             return [
@@ -126,6 +140,11 @@ abstract class Controller {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
         return $_SESSION['csrf_token'];
+    }
+
+    protected function csrf_field() {
+        $token = $this->csrf_token();
+        return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '">';
     }
 
     protected function validateCsrf() {

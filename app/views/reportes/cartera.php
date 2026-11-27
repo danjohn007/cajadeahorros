@@ -16,9 +16,11 @@
         <h1 class="text-2xl font-bold text-gray-800"><?= htmlspecialchars($pageTitle) ?></h1>
         <p class="text-gray-600">Análisis de cartera por antigüedad de vencimiento</p>
     </div>
+    <?php if (empty($isSocioUser)): ?>
     <a href="<?= url('cartera/vencida') ?>" class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700">
         <i class="fas fa-exclamation-circle mr-2"></i>Ver Cartera Vencida
     </a>
+    <?php endif; ?>
 </div>
 
 <!-- Resumen -->

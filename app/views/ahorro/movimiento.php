@@ -121,22 +121,34 @@ function imprimirMovimiento() {
                 </h3>
                 
                 <div class="space-y-4">
-                    <!-- Socio Select -->
+                    <!-- Socio Search -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Socio *</label>
-                        <select name="socio_id" id="socio_id" required
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
-                            <option value="">Seleccionar socio...</option>
-                            <?php foreach ($socios as $s): ?>
-                            <option value="<?= $s['id'] ?>" 
-                                    data-saldo="<?= $s['saldo'] ?>"
-                                    data-cuenta="<?= $s['numero_cuenta'] ?>"
-                                    <?= ($data['socio_id'] ?? ($_GET['socio'] ?? '')) == $s['id'] ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($s['numero_socio'] . ' - ' . $s['nombre'] . ' ' . $s['apellido_paterno']) ?>
-                                (Saldo: $<?= number_format($s['saldo'], 2) ?>)
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <div class="relative">
+                            <input type="hidden" name="socio_id" id="socio_id_hidden" value="<?= htmlspecialchars($data['socio_id'] ?? ($_GET['socio'] ?? '')) ?>" required>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" id="socio_search" 
+                                       placeholder="Buscar por nombre, número de socio, RFC o CURP..."
+                                       autocomplete="off"
+                                       class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                            </div>
+                            <div id="socio_results" class="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-y-auto hidden"></div>
+                            <div id="socio_selected" class="mt-2 p-3 bg-green-50 rounded-lg hidden">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <p class="font-medium text-green-800" id="socio_nombre"></p>
+                                        <p class="text-sm text-green-600" id="socio_info"></p>
+                                    </div>
+                                    <button type="button" onclick="clearSocio()" class="text-red-500 hover:text-red-700">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-1">Escribe para buscar por nombre, número de socio, RFC o CURP</p>
                     </div>
                     
                     <!-- Tipo -->
@@ -268,23 +280,155 @@ function imprimirMovimiento() {
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const socioSelect = document.getElementById('socio_id');
+    const socioSearchInput = document.getElementById('socio_search');
+    const socioIdHidden = document.getElementById('socio_id_hidden');
+    const socioResults = document.getElementById('socio_results');
+    const socioSelected = document.getElementById('socio_selected');
+    const socioNombre = document.getElementById('socio_nombre');
+    const socioInfo = document.getElementById('socio_info');
     const montoInput = document.getElementById('monto');
     const tipoInputs = document.querySelectorAll('input[name="tipo"]');
-    const socioInfo = document.getElementById('socioInfo');
+    const infoPanelSocio = document.getElementById('socioInfo');
     const saldoActual = document.getElementById('saldoActual');
     const numeroCuenta = document.getElementById('numeroCuenta');
     const saldoNuevo = document.getElementById('saldoNuevo');
     
+    let currentSocioData = null;
+    let searchTimeout = null;
+    
+    // Función para buscar socios
+    function buscarSocios(query) {
+        if (query.length < 2) {
+            socioResults.classList.add('hidden');
+            return;
+        }
+        
+        fetch('<?= BASE_URL ?>/api/buscarSocios?q=' + encodeURIComponent(query))
+            .then(response => {
+                // Only validate Content-Type for error responses to prevent parsing HTML
+                // For success responses (2xx), attempt JSON parsing regardless of Content-Type
+                if (!response.ok) {
+                    const contentType = response.headers.get('content-type');
+                    if (!contentType || !contentType.includes('application/json')) {
+                        throw new Error('Error del servidor (código: ' + response.status + ')');
+                    }
+                }
+                
+                // Try to parse JSON, catch errors if response is not valid JSON
+                return response.json().catch(error => {
+                    console.error('Error parsing JSON response:', error);
+                    throw new Error('El servidor devolvió una respuesta inválida');
+                });
+            })
+            .then(data => {
+                if (data.results && data.results.length > 0) {
+                    socioResults.innerHTML = data.results.map(socio => {
+                        const socioData = JSON.stringify(socio).replace(/"/g, '&quot;');
+                        return `
+                            <div class="p-3 hover:bg-gray-100 cursor-pointer border-b border-gray-200" 
+                                 data-socio="${socioData}">
+                                <p class="font-medium">${socio.nombre} ${socio.apellido_paterno} ${socio.apellido_materno || ''}</p>
+                                <p class="text-sm text-gray-500">${socio.numero_socio} | RFC: ${socio.rfc || 'N/A'}</p>
+                            </div>
+                        `;
+                    }).join('');
+                    socioResults.classList.remove('hidden');
+                    
+                    // Agregar event listeners a los resultados
+                    socioResults.querySelectorAll('[data-socio]').forEach(item => {
+                        item.addEventListener('click', function() {
+                            const socio = JSON.parse(this.dataset.socio);
+                            seleccionarSocio(socio);
+                        });
+                    });
+                } else {
+                    socioResults.innerHTML = '<div class="p-3 text-gray-500 text-center">No se encontraron resultados</div>';
+                    socioResults.classList.remove('hidden');
+                }
+            })
+            .catch(error => {
+                console.error('Error al buscar socios:', error);
+                socioResults.innerHTML = '<div class="p-3 text-red-500 text-center">Error al buscar socios. Por favor intente nuevamente.</div>';
+                socioResults.classList.remove('hidden');
+            });
+    }
+    
+    // Función para seleccionar un socio
+    function seleccionarSocio(socio) {
+        // Obtener datos completos de la cuenta de ahorro
+        fetch('<?= BASE_URL ?>/api/socio/' + socio.id + '/cuenta')
+            .then(response => {
+                // Only validate Content-Type for error responses
+                if (!response.ok) {
+                    const contentType = response.headers.get('content-type');
+                    if (!contentType || !contentType.includes('application/json')) {
+                        throw new Error('Error al obtener datos de la cuenta (código: ' + response.status + ')');
+                    }
+                }
+                
+                // Try to parse JSON, catch errors if response is not valid JSON
+                return response.json().catch(error => {
+                    console.error('Error parsing JSON response:', error);
+                    throw new Error('El servidor devolvió una respuesta inválida');
+                });
+            })
+            .then(data => {
+                currentSocioData = data;
+                socioIdHidden.value = socio.id;
+                socioNombre.textContent = `${socio.nombre} ${socio.apellido_paterno} ${socio.apellido_materno || ''}`;
+                socioInfo.textContent = `${socio.numero_socio} | RFC: ${socio.rfc || 'N/A'}`;
+                socioSelected.classList.remove('hidden');
+                socioSearchInput.value = '';
+                socioResults.classList.add('hidden');
+                
+                // Actualizar panel de información
+                updateInfo();
+            })
+            .catch(error => {
+                console.error('Error al obtener datos del socio:', error);
+                // Si falla el API, usar solo los datos básicos
+                currentSocioData = { saldo: 0, numero_cuenta: socio.numero_socio };
+                socioIdHidden.value = socio.id;
+                socioNombre.textContent = `${socio.nombre} ${socio.apellido_paterno} ${socio.apellido_materno || ''}`;
+                socioInfo.textContent = `${socio.numero_socio} | RFC: ${socio.rfc || 'N/A'}`;
+                socioSelected.classList.remove('hidden');
+                socioSearchInput.value = '';
+                socioResults.classList.add('hidden');
+                updateInfo();
+            });
+    }
+    
+    // Función para limpiar la selección
+    window.clearSocio = function() {
+        socioIdHidden.value = '';
+        socioSelected.classList.add('hidden');
+        currentSocioData = null;
+        infoPanelSocio.style.display = 'none';
+    };
+    
+    // Event listener para búsqueda
+    socioSearchInput.addEventListener('input', function() {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            buscarSocios(this.value);
+        }, 300);
+    });
+    
+    // Cerrar resultados al hacer clic fuera
+    document.addEventListener('click', function(e) {
+        if (!socioSearchInput.contains(e.target) && !socioResults.contains(e.target)) {
+            socioResults.classList.add('hidden');
+        }
+    });
+    
     function updateInfo() {
-        const option = socioSelect.options[socioSelect.selectedIndex];
-        if (option && option.value) {
-            const saldo = parseFloat(option.dataset.saldo) || 0;
-            const cuenta = option.dataset.cuenta || '';
+        if (currentSocioData && socioIdHidden.value) {
+            const saldo = parseFloat(currentSocioData.saldo) || 0;
+            const cuenta = currentSocioData.numero_cuenta || '';
             const monto = parseFloat(montoInput.value) || 0;
             const tipo = document.querySelector('input[name="tipo"]:checked')?.value;
             
-            socioInfo.style.display = 'block';
+            infoPanelSocio.style.display = 'block';
             saldoActual.textContent = '$' + saldo.toLocaleString('es-MX', {minimumFractionDigits: 2});
             numeroCuenta.textContent = cuenta;
             
@@ -298,17 +442,38 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             saldoNuevo.textContent = '$' + nuevoSaldo.toLocaleString('es-MX', {minimumFractionDigits: 2});
         } else {
-            socioInfo.style.display = 'none';
+            infoPanelSocio.style.display = 'none';
         }
     }
     
-    socioSelect.addEventListener('change', updateInfo);
     montoInput.addEventListener('input', updateInfo);
     tipoInputs.forEach(input => input.addEventListener('change', updateInfo));
     
-    // Initial check
-    if (socioSelect.value) {
-        updateInfo();
+    // Cargar socio preseleccionado si existe
+    const preselectedSocioId = socioIdHidden.value;
+    if (preselectedSocioId) {
+        fetch('<?= BASE_URL ?>/api/socio/' + preselectedSocioId)
+            .then(response => {
+                // Only validate Content-Type for error responses
+                if (!response.ok) {
+                    const contentType = response.headers.get('content-type');
+                    if (!contentType || !contentType.includes('application/json')) {
+                        throw new Error('Error al cargar socio preseleccionado (código: ' + response.status + ')');
+                    }
+                }
+                
+                // Try to parse JSON, catch errors if response is not valid JSON
+                return response.json().catch(error => {
+                    console.error('Error parsing JSON response:', error);
+                    throw new Error('El servidor devolvió una respuesta inválida');
+                });
+            })
+            .then(socio => {
+                if (socio.id) {
+                    seleccionarSocio(socio);
+                }
+            })
+            .catch(error => console.error('Error al cargar socio preseleccionado:', error));
     }
 });
 </script>

@@ -11,10 +11,26 @@ class CarteraController extends Controller {
     public function index() {
         $this->requireAuth();
         
-        // Estadísticas de cartera
-        $stats = $this->getStats();
+        // Users with 'socios' role may only view their own credit portfolio
+        $socioId = null;
+        if ($_SESSION['user_role'] === 'socios') {
+            $socioId = $this->getSocioIdForCurrentUser();
+            if (!$socioId) {
+                $this->setFlash('error', 'No tienes créditos vinculados a tu usuario');
+                $this->redirect('dashboard');
+            }
+        }
         
-        // Cartera general
+        // Estadísticas de cartera
+        $stats = $this->getStats($socioId);
+        
+        // Cartera general (filtered for socios role)
+        $carteraCondition = 'c.estatus IN (\'activo\', \'formalizado\')';
+        $carteraParams = [];
+        if ($socioId) {
+            $carteraCondition .= ' AND c.socio_id = :socio_id';
+            $carteraParams['socio_id'] = $socioId;
+        }
         $cartera = $this->db->fetchAll(
             "SELECT c.*, tc.nombre as tipo_credito,
                     s.numero_socio, s.nombre, s.apellido_paterno, s.apellido_materno,
@@ -23,9 +39,10 @@ class CarteraController extends Controller {
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
              JOIN tipos_credito tc ON c.tipo_credito_id = tc.id
-             WHERE c.estatus IN ('activo', 'formalizado')
+             WHERE {$carteraCondition}
              ORDER BY pagos_vencidos DESC, c.saldo_actual DESC
-             LIMIT 50"
+             LIMIT 50",
+            $carteraParams
         );
         
         $this->view('cartera/index', [
@@ -37,6 +54,11 @@ class CarteraController extends Controller {
     
     public function vencida() {
         $this->requireAuth();
+        
+        // Users with 'socios' role may only view their own overdue payments
+        if ($_SESSION['user_role'] === 'socios') {
+            $this->redirect('cartera');
+        }
         
         $rangoFilter = $_GET['rango'] ?? '';
         
@@ -110,6 +132,11 @@ class CarteraController extends Controller {
     public function mora() {
         $this->requireAuth();
         
+        // Users with 'socios' role may not access the mora listing
+        if ($_SESSION['user_role'] === 'socios') {
+            $this->redirect('cartera');
+        }
+        
         // Socios en mora con datos de contacto
         $mora = $this->db->fetchAll(
             "SELECT s.id, s.numero_socio, s.nombre, s.apellido_paterno, s.apellido_materno,
@@ -134,6 +161,11 @@ class CarteraController extends Controller {
     
     public function exportar() {
         $this->requireAuth();
+        
+        // Users with 'socios' role may not export portfolio data
+        if ($_SESSION['user_role'] === 'socios') {
+            $this->redirect('cartera');
+        }
         
         $tipo = $_GET['tipo'] ?? 'cartera';
         
@@ -205,9 +237,24 @@ class CarteraController extends Controller {
         exit;
     }
     
-    private function getStats() {
+    private function getStats($socioId = null) {
+        $creditoParams = [];
+        $creditoCondition = "estatus IN ('activo', 'formalizado')";
+        if ($socioId) {
+            $creditoCondition .= ' AND socio_id = :socio_id';
+            $creditoParams['socio_id'] = $socioId;
+        }
+        
+        $amortParams = [];
+        $amortCondition = "c.estatus IN ('activo', 'formalizado')";
+        if ($socioId) {
+            $amortCondition .= ' AND c.socio_id = :socio_id';
+            $amortParams['socio_id'] = $socioId;
+        }
+        
         $carteraTotal = $this->db->fetch(
-            "SELECT COALESCE(SUM(saldo_actual), 0) as total FROM creditos WHERE estatus IN ('activo', 'formalizado')"
+            "SELECT COALESCE(SUM(saldo_actual), 0) as total FROM creditos WHERE {$creditoCondition}",
+            $creditoParams
         )['total'];
         
         $carteraVencida = $this->db->fetch(
@@ -215,20 +262,28 @@ class CarteraController extends Controller {
              FROM amortizacion a
              JOIN creditos c ON a.credito_id = c.id
              WHERE (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
-               AND c.estatus IN ('activo', 'formalizado')"
+               AND {$amortCondition}",
+            $amortParams
         )['total'];
         
         $creditosActivos = $this->db->fetch(
-            "SELECT COUNT(*) as total FROM creditos WHERE estatus IN ('activo', 'formalizado')"
+            "SELECT COUNT(*) as total FROM creditos WHERE {$creditoCondition}",
+            $creditoParams
         )['total'];
         
+        $moraSocioCondition = "c.estatus IN ('activo', 'formalizado') AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))";
+        $moraSocioParams = [];
+        if ($socioId) {
+            $moraSocioCondition .= ' AND s.id = :socio_id';
+            $moraSocioParams['socio_id'] = $socioId;
+        }
         $sociosMora = $this->db->fetch(
             "SELECT COUNT(DISTINCT s.id) as total
              FROM socios s
              JOIN creditos c ON s.id = c.socio_id
              JOIN amortizacion a ON c.id = a.credito_id
-             WHERE c.estatus IN ('activo', 'formalizado')
-               AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))"
+             WHERE {$moraSocioCondition}",
+            $moraSocioParams
         )['total'];
         
         return [
@@ -238,263 +293,5 @@ class CarteraController extends Controller {
             'sociosMora' => $sociosMora,
             'porcentajeVencida' => $carteraTotal > 0 ? round(($carteraVencida / $carteraTotal) * 100, 2) : 0
         ];
-    }
-    
-    /**
-     * Aplicación de pagos y abonos
-     */
-    public function aplicarPago() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            try {
-                $credito_id = $_POST['credito_id'] ?? null;
-                $monto = $_POST['monto'] ?? 0;
-                $fecha_pago = $_POST['fecha_pago'] ?? date('Y-m-d');
-                $tipo_pago = $_POST['tipo_pago'] ?? 'efectivo';
-                
-                if (!$credito_id || $monto <= 0) {
-                    throw new Exception('Datos incompletos o inválidos');
-                }
-                
-                // Aplicar pago a las amortizaciones pendientes
-                $amortizaciones = $this->db->fetchAll(
-                    "SELECT * FROM amortizacion 
-                     WHERE credito_id = ? AND estatus IN ('pendiente', 'vencido')
-                     ORDER BY fecha_vencimiento ASC",
-                    [$credito_id]
-                );
-                
-                $monto_restante = $monto;
-                foreach ($amortizaciones as $amortizacion) {
-                    if ($monto_restante <= 0) break;
-                    
-                    $monto_aplicar = min($monto_restante, $amortizacion['monto_total']);
-                    
-                    $this->db->update('amortizacion', $amortizacion['id'], [
-                        'monto_pagado' => $amortizacion['monto_pagado'] + $monto_aplicar,
-                        'fecha_pago' => $fecha_pago,
-                        'estatus' => ($amortizacion['monto_pagado'] + $monto_aplicar >= $amortizacion['monto_total']) ? 'pagado' : 'parcial'
-                    ]);
-                    
-                    $monto_restante -= $monto_aplicar;
-                }
-                
-                // Actualizar saldo del crédito
-                $this->db->query(
-                    "UPDATE creditos SET saldo_actual = saldo_actual - ? WHERE id = ?",
-                    [$monto - $monto_restante, $credito_id]
-                );
-                
-                $this->logAction(
-                    $_SESSION['user_id'],
-                    'aplicar_pago',
-                    "Pago aplicado al crédito #$credito_id por $" . number_format($monto, 2),
-                    'creditos',
-                    $credito_id
-                );
-                
-                $this->jsonResponse(['success' => true, 'message' => 'Pago aplicado correctamente']);
-            } catch (Exception $e) {
-                $this->jsonResponse(['success' => false, 'message' => $e->getMessage()], 400);
-            }
-        }
-    }
-    
-    /**
-     * Control de carteras vigentes
-     */
-    public function vigente() {
-        $this->requireAuth();
-        
-        $vigente = $this->db->fetchAll(
-            "SELECT c.*, tc.nombre as tipo_credito,
-                    s.numero_socio, s.nombre, s.apellido_paterno, s.apellido_materno,
-                    (SELECT COUNT(*) FROM amortizacion WHERE credito_id = c.id AND estatus = 'pagado') as pagos_realizados,
-                    (SELECT COUNT(*) FROM amortizacion WHERE credito_id = c.id) as total_pagos
-             FROM creditos c
-             JOIN socios s ON c.socio_id = s.id
-             JOIN tipos_credito tc ON c.tipo_credito_id = tc.id
-             WHERE c.estatus IN ('activo', 'formalizado')
-             AND c.tipo_cartera = 'vigente'
-             ORDER BY c.fecha_formalizacion DESC
-             LIMIT 100"
-        );
-        
-        $this->view('cartera/vigente', [
-            'pageTitle' => 'Cartera Vigente',
-            'vigente' => $vigente
-        ]);
-    }
-    
-    /**
-     * Generación de estados de cuenta y recibos
-     */
-    public function estadosCuenta($credito_id = null) {
-        if ($credito_id) {
-            $credito = $this->db->fetch(
-                "SELECT c.*, s.nombre, s.apellido_paterno, s.apellido_materno, s.direccion
-                 FROM creditos c
-                 JOIN socios s ON c.socio_id = s.id
-                 WHERE c.id = ?",
-                [$credito_id]
-            );
-            
-            if (!$credito) {
-                $this->redirect('/cartera');
-                return;
-            }
-            
-            $amortizaciones = $this->db->fetchAll(
-                "SELECT * FROM amortizacion WHERE credito_id = ? ORDER BY numero_pago",
-                [$credito_id]
-            );
-            
-            $this->view('cartera/estado_cuenta', [
-                'pageTitle' => 'Estado de Cuenta',
-                'credito' => $credito,
-                'amortizaciones' => $amortizaciones
-            ]);
-        } else {
-            $this->redirect('/cartera');
-        }
-    }
-    
-    /**
-     * Gestión de cartera vencida
-     */
-    public function gestionVencida() {
-        $carteraVencida = $this->db->fetchAll(
-            "SELECT c.*, s.nombre, s.apellido_paterno, s.telefono, s.celular,
-                    COUNT(a.id) as pagos_vencidos,
-                    SUM(a.monto_total) as monto_vencido,
-                    MAX(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as dias_mora_max
-             FROM creditos c
-             JOIN socios s ON c.socio_id = s.id
-             JOIN amortizacion a ON c.id = a.credito_id
-             WHERE c.estatus IN ('activo', 'formalizado')
-             AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
-             GROUP BY c.id
-             ORDER BY dias_mora_max DESC"
-        );
-        
-        $this->view('cartera/gestion_vencida', [
-            'pageTitle' => 'Gestión de Cartera Vencida',
-            'carteraVencida' => $carteraVencida
-        ]);
-    }
-    
-    /**
-     * Gestión de prepagos y liquidaciones anticipadas
-     */
-    public function prepagos() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            try {
-                $credito_id = $_POST['credito_id'] ?? null;
-                $monto_prepago = $_POST['monto_prepago'] ?? 0;
-                $tipo = $_POST['tipo'] ?? 'parcial';
-                
-                if (!$credito_id || $monto_prepago <= 0) {
-                    throw new Exception('Datos incompletos');
-                }
-                
-                // Registrar liquidación
-                $this->db->insert('liquidaciones_credito', [
-                    'credito_id' => $credito_id,
-                    'tipo' => $tipo,
-                    'fecha_liquidacion' => date('Y-m-d'),
-                    'saldo_capital' => $monto_prepago,
-                    'total_liquidado' => $monto_prepago,
-                    'usuario_id' => $_SESSION['user_id']
-                ]);
-                
-                if ($tipo === 'total') {
-                    $this->db->update('creditos', $credito_id, [
-                        'estatus' => 'liquidado',
-                        'saldo_actual' => 0
-                    ]);
-                }
-                
-                $this->setFlashMessage('Prepago registrado correctamente', 'success');
-                $this->redirect('/cartera/prepagos');
-            } catch (Exception $e) {
-                $this->setFlashMessage('Error al registrar prepago', 'error');
-            }
-        }
-        
-        $prepagos = $this->db->fetchAll(
-            "SELECT l.*, c.numero_credito, s.nombre, s.apellido_paterno
-             FROM liquidaciones_credito l
-             JOIN creditos c ON l.credito_id = c.id
-             JOIN socios s ON c.socio_id = s.id
-             ORDER BY l.fecha_liquidacion DESC
-             LIMIT 100"
-        );
-        
-        $this->view('cartera/prepagos', [
-            'pageTitle' => 'Prepagos y Liquidaciones Anticipadas',
-            'prepagos' => $prepagos
-        ]);
-    }
-    
-    /**
-     * Procesamiento de traspasos de cartera
-     */
-    public function traspasos() {
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            try {
-                $credito_id = $_POST['credito_id'] ?? null;
-                $tipo_traspaso = $_POST['tipo_traspaso'] ?? '';
-                $motivo = $_POST['motivo'] ?? '';
-                
-                if (!$credito_id || !$tipo_traspaso) {
-                    throw new Exception('Datos incompletos');
-                }
-                
-                $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$credito_id]);
-                
-                // Registrar traspaso
-                $this->db->insert('traspasos_cartera', [
-                    'credito_id' => $credito_id,
-                    'tipo_traspaso' => $tipo_traspaso,
-                    'fecha_traspaso' => date('Y-m-d'),
-                    'dias_mora' => $credito['dias_mora'] ?? 0,
-                    'saldo_vencido' => $credito['saldo_actual'],
-                    'motivo' => $motivo,
-                    'usuario_id' => $_SESSION['user_id']
-                ]);
-                
-                // Actualizar tipo de cartera
-                $nuevo_tipo = ($tipo_traspaso === 'vigente_a_vencida') ? 'vencida' : 'vigente';
-                $this->db->update('creditos', $credito_id, [
-                    'tipo_cartera' => $nuevo_tipo
-                ]);
-                
-                $this->logAction(
-                    $_SESSION['user_id'],
-                    'traspaso_cartera',
-                    "Traspaso de cartera: $tipo_traspaso para crédito #$credito_id",
-                    'traspasos_cartera',
-                    $credito_id
-                );
-                
-                $this->setFlashMessage('Traspaso registrado correctamente', 'success');
-                $this->redirect('/cartera/traspasos');
-            } catch (Exception $e) {
-                $this->setFlashMessage('Error al registrar traspaso', 'error');
-            }
-        }
-        
-        $traspasos = $this->db->fetchAll(
-            "SELECT t.*, c.numero_credito, s.nombre, s.apellido_paterno
-             FROM traspasos_cartera t
-             JOIN creditos c ON t.credito_id = c.id
-             JOIN socios s ON c.socio_id = s.id
-             ORDER BY t.fecha_traspaso DESC
-             LIMIT 100"
-        );
-        
-        $this->view('cartera/traspasos', [
-            'pageTitle' => 'Traspasos de Cartera',
-            'traspasos' => $traspasos
-        ]);
     }
 }

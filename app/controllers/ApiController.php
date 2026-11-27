@@ -15,15 +15,18 @@ class ApiController extends Controller {
         
         if (strlen($q) < 2) {
             $this->json(['results' => []]);
+            return;
         }
         
         $results = $this->db->fetchAll(
-            "SELECT id, numero_socio, nombre, apellido_paterno, apellido_materno, rfc
+            "SELECT id, numero_socio, nombre, apellido_paterno, apellido_materno, rfc, curp
              FROM socios
              WHERE estatus = 'activo' AND (
                 nombre LIKE :q OR 
                 apellido_paterno LIKE :q OR 
+                apellido_materno LIKE :q OR
                 rfc LIKE :q OR 
+                curp LIKE :q OR
                 numero_socio LIKE :q
              )
              LIMIT 10",
@@ -31,6 +34,66 @@ class ApiController extends Controller {
         );
         
         $this->json(['results' => $results]);
+    }
+    
+    public function socio() {
+        $this->requireAuth();
+        
+        $socioId = $this->params['id'] ?? 0;
+        
+        if (!$socioId) {
+            $this->json(['error' => 'ID de socio requerido'], 400);
+        }
+        
+        $socio = $this->db->fetch(
+            "SELECT id, numero_socio, nombre, apellido_paterno, apellido_materno, rfc, curp
+             FROM socios
+             WHERE id = :id AND estatus = 'activo'",
+            ['id' => $socioId]
+        );
+        
+        if (!$socio) {
+            $this->json(['error' => 'Socio no encontrado'], 404);
+        }
+        
+        $this->json($socio);
+    }
+    
+    public function socioCuenta() {
+        $this->requireAuth();
+        
+        $socioId = $this->params['id'] ?? 0;
+        
+        if (!$socioId) {
+            $this->json(['error' => 'ID de socio requerido'], 400);
+        }
+        
+        $cuenta = $this->db->fetch(
+            "SELECT ca.*, s.numero_socio
+             FROM cuentas_ahorro ca
+             JOIN socios s ON ca.socio_id = s.id
+             WHERE ca.socio_id = :id AND ca.estatus = 'activa'",
+            ['id' => $socioId]
+        );
+        
+        if (!$cuenta) {
+            // Si no tiene cuenta, devolver datos básicos
+            $socio = $this->db->fetch(
+                "SELECT numero_socio FROM socios WHERE id = :id",
+                ['id' => $socioId]
+            );
+            $this->json([
+                'saldo' => 0,
+                'numero_cuenta' => $socio['numero_socio'] ?? 'N/A',
+                'estatus' => 'sin_cuenta'
+            ]);
+        }
+        
+        $this->json([
+            'saldo' => $cuenta['saldo'],
+            'numero_cuenta' => $cuenta['numero_cuenta'],
+            'estatus' => $cuenta['estatus']
+        ]);
     }
     
     public function dashboardStats() {
@@ -217,5 +280,141 @@ class ApiController extends Controller {
         
         echo json_encode(['success' => true]);
         exit;
+    }
+    
+    /**
+     * Credit campo endpoint - RESTful style
+     * Handles both GET and DELETE requests for credit type fields
+     * GET: Retrieve field data for editing
+     * DELETE: Soft delete field (set activo = 0)
+     */
+    public function creditoCampo() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+        
+        $campoId = $this->params['id'] ?? 0;
+        
+        if (!$campoId) {
+            $this->json(['error' => 'ID de campo requerido'], 400);
+        }
+        
+        // Handle DELETE request
+        if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
+            try {
+                // Soft delete (marcar como inactivo)
+                $this->db->execute(
+                    "UPDATE tipo_credito_campos SET activo = 0, updated_at = NOW() WHERE id = :id",
+                    ['id' => $campoId]
+                );
+                
+                $this->logAction('ELIMINAR_CAMPO_CREDITO', "Se eliminó un campo personalizado de crédito", 'tipo_credito_campos', $campoId);
+                $this->json(['success' => true]);
+            } catch (Exception $e) {
+                $this->json(['error' => 'Error al eliminar el campo'], 500);
+            }
+            return;
+        }
+        
+        // Handle GET request
+        $campo = $this->db->fetch(
+            "SELECT * FROM tipo_credito_campos WHERE id = :id",
+            ['id' => $campoId]
+        );
+        
+        if (!$campo) {
+            $this->json(['error' => 'Campo no encontrado'], 404);
+        }
+        
+        $this->json($campo);
+    }
+    
+    /**
+     * Get all active fields for a specific credit type
+     * GET /api/tipo-credito/{id}/campos
+     */
+    public function tipoCreditoCampos() {
+        $this->requireAuth();
+        
+        $tipoId = intval($this->params['id'] ?? 0);
+        
+        if ($tipoId <= 0) {
+            $this->json(['error' => 'ID de tipo de crédito inválido'], 400);
+            return;
+        }
+        
+        $campos = $this->db->fetchAll(
+            "SELECT id, campo_nombre, campo_etiqueta, campo_tipo, campo_placeholder, campo_opciones, es_requerido, orden
+             FROM tipo_credito_campos 
+             WHERE tipo_credito_id = ? AND activo = 1
+             ORDER BY orden, id",
+            [$tipoId]
+        );
+        
+        $this->json($campos);
+    }
+    
+    public function actualizarOrdenCampos() {
+        $this->requireAuth();
+        $this->requireRole(['administrador', 'programador']);
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->json(['error' => 'Método no permitido'], 405);
+            return;
+        }
+        
+        $data = json_decode(file_get_contents('php://input'), true);
+        
+        if (!isset($data['orden']) || !is_array($data['orden'])) {
+            $this->json(['error' => 'Datos de orden inválidos'], 400);
+        }
+        
+        $transactionStarted = false;
+
+        try {
+            $this->db->beginTransaction();
+            $transactionStarted = true;
+
+            foreach ($data['orden'] as $item) {
+                if (!isset($item['id']) || filter_var($item['id'], FILTER_VALIDATE_INT) === false) {
+                    throw new InvalidArgumentException('El ID del campo debe ser un entero válido');
+                }
+                if (!isset($item['orden']) || filter_var($item['orden'], FILTER_VALIDATE_INT) === false) {
+                    throw new InvalidArgumentException('El orden debe ser un entero válido');
+                }
+
+                $id = intval($item['id']);
+                $orden = intval($item['orden']);
+
+                if ($id < 1) {
+                    throw new InvalidArgumentException('El ID del campo debe ser mayor que 0');
+                }
+                if ($orden < 1) {
+                    throw new InvalidArgumentException('El orden debe ser mayor que 0');
+                }
+
+                $this->db->execute(
+                    "UPDATE tipo_credito_campos SET orden = :orden WHERE id = :id",
+                    [
+                        'id' => $id,
+                        'orden' => $orden
+                    ]
+                );
+            }
+
+            $this->db->commit();
+            
+            $this->logAction('ACTUALIZAR_ORDEN_CAMPOS', "Se actualizó el orden de campos personalizados", 'tipo_credito_campos', null);
+            $this->json(['success' => true]);
+        } catch (InvalidArgumentException $e) {
+            if ($transactionStarted) {
+                $this->db->rollBack();
+            }
+            $this->json(['error' => $e->getMessage()], 400);
+        } catch (Exception $e) {
+            if ($transactionStarted) {
+                $this->db->rollBack();
+            }
+            $this->json(['error' => 'Error al actualizar el orden'], 500);
+        }
     }
 }

@@ -8,6 +8,15 @@ require_once CORE_PATH . '/Controller.php';
 
 class CrmController extends Controller {
     
+    public function __construct($params = []) {
+        parent::__construct($params);
+        // Users with the 'socios' role must not access the CRM module
+        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'socios') {
+            $this->setFlash('error', 'No tienes permisos para acceder a este módulo');
+            $this->redirect('dashboard');
+        }
+    }
+    
     public function index() {
         $this->requireAuth();
         

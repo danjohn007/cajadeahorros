@@ -1,3 +1,4 @@
+<?php if (($_SESSION['user_role'] ?? '') !== 'socios'): ?>
 <!-- Stats -->
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
     <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-purple-500">
@@ -17,6 +18,38 @@
         <p class="text-2xl font-bold text-red-600">$<?= number_format($stats['carteraVencida'], 2) ?></p>
     </div>
 </div>
+<?php endif; ?>
+
+<!-- Quick Access Shortcuts -->
+<?php if (in_array($_SESSION['user_role'], ['administrador', 'programador'])): ?>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+    <a href="<?= BASE_URL ?>/creditos/tipos" 
+       class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl shadow-sm p-5 hover:shadow-lg transition-all transform hover:scale-105">
+        <div class="flex items-center">
+            <div class="bg-white/20 rounded-lg p-3 mr-4">
+                <i class="fas fa-list-alt text-2xl text-white"></i>
+            </div>
+            <div class="text-white">
+                <h3 class="text-lg font-semibold">Catálogo de Tipo de Créditos</h3>
+                <p class="text-sm text-blue-100">Gestionar tipos de crédito disponibles</p>
+            </div>
+        </div>
+    </a>
+    
+    <a href="<?= BASE_URL ?>/creditos/constructor" 
+       class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-xl shadow-sm p-5 hover:shadow-lg transition-all transform hover:scale-105">
+        <div class="flex items-center">
+            <div class="bg-white/20 rounded-lg p-3 mr-4">
+                <i class="fas fa-tools text-2xl text-white"></i>
+            </div>
+            <div class="text-white">
+                <h3 class="text-lg font-semibold">Constructor de Formularios</h3>
+                <p class="text-sm text-purple-100">Definir campos personalizados por tipo de crédito</p>
+            </div>
+        </div>
+    </a>
+</div>
+<?php endif; ?>
 
 <!-- Header -->
 <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-6">

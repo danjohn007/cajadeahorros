@@ -98,7 +98,17 @@ if (isset($_SESSION['user_id'])) {
             
             <!-- Navigation with scroll -->
             <nav class="mt-4 flex-1 overflow-y-auto pb-4">
-                <?php if ($_SESSION['user_role'] === 'cliente'): ?>
+                <?php if (!empty($_SESSION['socio_pendiente'])): ?>
+                <!-- Menú para SOCIO PENDIENTE - Solo completar perfil -->
+                <a href="<?= BASE_URL ?>/socios/completar-perfil"
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 active">
+                    <i class="fas fa-user-check w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Completar mi Perfil</span>
+                </a>
+                <div class="border-t border-primary-700 mt-4 pt-4 px-4">
+                    <p class="text-xs text-gray-400" x-show="sidebarOpen">Completa tu perfil para acceder al sistema.</p>
+                </div>
+                <?php elseif ($_SESSION['user_role'] === 'cliente'): ?>
                 <!-- Menú para CLIENTE - Solo acceso a su portal -->
                 <a href="<?= BASE_URL ?>/cliente" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cliente') !== false && strpos($_SERVER['REQUEST_URI'], 'cliente/') === false ? 'active' : '' ?>">
@@ -139,183 +149,72 @@ if (isset($_SESSION['user_id'])) {
                 </div>
                 <?php else: ?>
                 <!-- Menú para usuarios administrativos (administrador, operativo, consulta) -->
+                <?php if (isModuloEnabled('dashboard', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/dashboard" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'dashboard') !== false ? 'active' : '' ?>">
                     <i class="fas fa-tachometer-alt w-6"></i>
                     <span class="ml-3" x-show="sidebarOpen">Dashboard</span>
                 </a>
+                <?php endif; ?>
                 
+                <?php if (isModuloEnabled('socios', $modulosDeshabilitados, $_SESSION['user_role']) && $_SESSION['user_role'] !== 'socios'): ?>
                 <a href="<?= BASE_URL ?>/socios" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'socios') !== false ? 'active' : '' ?>">
                     <i class="fas fa-users w-6"></i>
                     <span class="ml-3" x-show="sidebarOpen">Socios</span>
                 </a>
+                <?php endif; ?>
                 
+                <?php if (isModuloEnabled('ahorro', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/ahorro" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'ahorro') !== false ? 'active' : '' ?>">
                     <i class="fas fa-wallet w-6"></i>
                     <span class="ml-3" x-show="sidebarOpen">Ahorro</span>
                 </a>
+                <?php endif; ?>
                 
-                <!-- SOLICITUDES -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'solicitudes') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'solicitudes') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-file-alt w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Solicitudes</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/solicitudes/recepcion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Recepción de Solicitudes</a>
-                        <a href="<?= BASE_URL ?>/solicitudes" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Captura y Verificación</a>
-                        <a href="<?= BASE_URL ?>/solicitudes" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Evaluación Preliminar</a>
-                        <a href="<?= BASE_URL ?>/solicitudes" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Gestión de Expedientes</a>
-                        <a href="<?= BASE_URL ?>/solicitudes/asignacion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Asignación Fuerza de Ventas</a>
-                    </div>
-                </div>
+                <?php if (isModuloEnabled('creditos', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/creditos" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'creditos') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-hand-holding-usd w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Créditos</span>
+                </a>
+                <?php endif; ?>
                 
-                <!-- CRÉDITOS -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'creditos') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'creditos') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-hand-holding-usd w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Créditos</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/creditos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Generación de Propuestas</a>
-                        <a href="<?= BASE_URL ?>/creditos/comite" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Comité de Crédito</a>
-                        <a href="<?= BASE_URL ?>/creditos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Autorización y Rechazo</a>
-                        <a href="<?= BASE_URL ?>/creditos/motor-reglas" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Motor de Reglas</a>
-                        <a href="<?= BASE_URL ?>/creditos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Garantías y Avales</a>
-                        <a href="<?= BASE_URL ?>/creditos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Ejecución de Políticas</a>
-                    </div>
-                </div>
-                
-                <!-- DISPERSIÓN -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'dispersion') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'dispersion') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-money-check-alt w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Dispersión</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/dispersion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Registro de Créditos</a>
-                        <a href="<?= BASE_URL ?>/dispersion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Proceso de Formalización</a>
-                        <a href="<?= BASE_URL ?>/dispersion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Contratos y Pagarés</a>
-                        <a href="<?= BASE_URL ?>/dispersion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Hoja de Garantías</a>
-                        <a href="<?= BASE_URL ?>/dispersion/coordinacion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Coordinación de Dispersión</a>
-                    </div>
-                </div>
-                
+                <?php if (isModuloEnabled('nomina', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/nomina" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'nomina') !== false ? 'active' : '' ?>">
                     <i class="fas fa-file-invoice-dollar w-6"></i>
                     <span class="ml-3" x-show="sidebarOpen">Nómina</span>
                 </a>
+                <?php endif; ?>
                 
-                <!-- CARTERA -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'cartera') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cartera') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-chart-pie w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Cartera</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/cartera" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Aplicación de Pagos</a>
-                        <a href="<?= BASE_URL ?>/cartera/vigente" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Carteras Vigentes</a>
-                        <a href="<?= BASE_URL ?>/cartera" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Estados de Cuenta</a>
-                        <a href="<?= BASE_URL ?>/cartera/gestion-vencida" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Cartera Vencida</a>
-                        <a href="<?= BASE_URL ?>/cartera/prepagos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Prepagos y Liquidaciones</a>
-                        <a href="<?= BASE_URL ?>/cartera/traspasos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Traspasos de Cartera</a>
-                    </div>
-                </div>
+                <?php if (isModuloEnabled('cartera', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/cartera" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cartera') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-chart-pie w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Cartera</span>
+                </a>
+                <?php endif; ?>
                 
-                <!-- COBRANZA -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'cobranza') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cobranza') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-phone-volume w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Cobranza</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/cobranza/estrategias" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Estrategias de Cobranza</a>
-                        <a href="<?= BASE_URL ?>/cobranza/agentes" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Agentes de Cobranza</a>
-                        <a href="<?= BASE_URL ?>/cobranza/convenios" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Convenios de Pago</a>
-                        <a href="<?= BASE_URL ?>/cobranza/liquidaciones" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Liquidaciones</a>
-                        <a href="<?= BASE_URL ?>/cobranza/reportes" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Reportes de Gestión</a>
-                        <a href="<?= BASE_URL ?>/cobranza/compromisos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Compromisos de Pago</a>
-                    </div>
-                </div>
-                
+                <?php if (isModuloEnabled('reportes', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/reportes" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'reportes') !== false ? 'active' : '' ?>">
                     <i class="fas fa-file-alt w-6"></i>
                     <span class="ml-3" x-show="sidebarOpen">Reportes</span>
                 </a>
-                
-                <!-- PRODUCTOS FINANCIEROS -->
-                <?php if ($_SESSION['user_role'] === 'administrador' || $_SESSION['user_role'] === 'operativo'): ?>
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'productos-financieros') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'productos-financieros') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-box-open w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Productos Financieros</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/productos-financieros/creditos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Configuración de Créditos</a>
-                        <a href="<?= BASE_URL ?>/productos-financieros/tasas" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Tasas y Comisiones</a>
-                        <a href="<?= BASE_URL ?>/productos-financieros/plazos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Plazos y Condiciones</a>
-                        <a href="<?= BASE_URL ?>/productos-financieros/amortizacion" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Esquemas de Amortización</a>
-                        <a href="<?= BASE_URL ?>/productos-financieros/beneficios" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Beneficios y Promociones</a>
-                    </div>
-                </div>
-                
-                <!-- ENTIDADES -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'entidades') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'entidades') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-building w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Entidades</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/entidades/empresas" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Empresas del Grupo</a>
-                        <a href="<?= BASE_URL ?>/entidades/unidades" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Unidades de Negocio</a>
-                        <a href="<?= BASE_URL ?>/entidades/catalogos" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Catálogos Corporativos</a>
-                        <a href="<?= BASE_URL ?>/entidades/politicas" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Políticas Institucionales</a>
-                        <a href="<?= BASE_URL ?>/entidades/reportes" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Estructura Organizacional</a>
-                    </div>
-                </div>
-                
-                <!-- TESORERÍA -->
-                <div x-data="{ open: <?= strpos($_SERVER['REQUEST_URI'], 'tesoreria') !== false ? 'true' : 'false' ?> }">
-                    <button @click="open = !open" class="sidebar-link flex items-center justify-between w-full px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'tesoreria') !== false ? 'active' : '' ?>">
-                        <div class="flex items-center">
-                            <i class="fas fa-money-bill-trend-up w-6"></i>
-                            <span class="ml-3" x-show="sidebarOpen">Tesorería</span>
-                        </div>
-                        <i :class="open ? 'fa-chevron-down' : 'fa-chevron-right'" class="fas text-xs" x-show="sidebarOpen"></i>
-                    </button>
-                    <div x-show="open && sidebarOpen" x-collapse class="bg-primary-900">
-                        <a href="<?= BASE_URL ?>/tesoreria" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Proyección de Flujos</a>
-                        <a href="<?= BASE_URL ?>/tesoreria" class="block px-8 py-2 text-sm text-gray-300 hover:bg-primary-700">Cálculo Capital e Intereses</a>
-                    </div>
-                </div>
                 <?php endif; ?>
                 
-                <?php if ($_SESSION['user_role'] === 'administrador'): ?>
+                <!-- ID FINANCIERO - Nuevos Módulos -->
+                <?php if (in_array($_SESSION['user_role'], ['administrador', 'operativo', 'tesoreria', 'programador']) && isModuloEnabled('tesoreria', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/tesoreria" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'tesoreria') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-money-bill-trend-up w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Tesorería</span>
+                </a>
+                <?php endif; ?>
+                
+                <?php if ($_SESSION['user_role'] === 'administrador' && isModuloEnabled('cnbv', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/cnbv" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cnbv') !== false ? 'active' : '' ?>">
                     <i class="fas fa-file-shield w-6"></i>
@@ -323,8 +222,24 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
+                <?php if ($_SESSION['user_role'] === 'administrador' && isModuloEnabled('analisis', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <a href="<?= BASE_URL ?>/analisis" 
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'analisis') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-chart-bar w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Análisis de Datos</span>
+                </a>
+                <?php endif; ?>
+
+                <?php if ($_SESSION['user_role'] === 'administrador'): ?>
+                <a href="<?= BASE_URL ?>/solicitudes-ingreso"
+                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'solicitudes-ingreso') !== false ? 'active' : '' ?>">
+                    <i class="fas fa-user-plus w-6"></i>
+                    <span class="ml-3" x-show="sidebarOpen">Solicitudes Ingreso</span>
+                </a>
+                <?php endif; ?>
+                
                 <!-- Nuevos Módulos (controlados por configuración) -->
-                <?php if (isModuloEnabled('financiero', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('financiero', $modulosDeshabilitados, $_SESSION['user_role']) && $_SESSION['user_role'] !== 'socios'): ?>
                 <a href="<?= BASE_URL ?>/financiero" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'financiero') !== false ? 'active' : '' ?>">
                     <i class="fas fa-coins w-6"></i>
@@ -348,7 +263,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('crm', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('crm', $modulosDeshabilitados, $_SESSION['user_role']) && $_SESSION['user_role'] !== 'socios'): ?>
                 <a href="<?= BASE_URL ?>/crm" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'crm') !== false ? 'active' : '' ?>">
                     <i class="fas fa-address-book w-6"></i>
@@ -377,7 +292,7 @@ if (isset($_SESSION['user_id'])) {
                     <a href="<?= BASE_URL ?>/importar" 
                        class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'importar') !== false ? 'active' : '' ?>">
                         <i class="fas fa-file-import w-6"></i>
-                        <span class="ml-3" x-show="sidebarOpen">Importar Clientes</span>
+                        <span class="ml-3" x-show="sidebarOpen">Importaciones</span>
                     </a>
                     
                     <a href="<?= BASE_URL ?>/dispositivos" 
@@ -392,6 +307,12 @@ if (isset($_SESSION['user_id'])) {
                         <span class="ml-3" x-show="sidebarOpen">Auditoría</span>
                     </a>
                     
+                    <a href="<?= BASE_URL ?>/bitacora" 
+                       class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'bitacora') !== false ? 'active' : '' ?>">
+                        <i class="fas fa-book w-6"></i>
+                        <span class="ml-3" x-show="sidebarOpen">Bitácora</span>
+                    </a>
+                    
                     <a href="<?= BASE_URL ?>/usuarios" 
                        class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'usuarios') !== false ? 'active' : '' ?>">
                         <i class="fas fa-user-cog w-6"></i>
@@ -403,6 +324,28 @@ if (isset($_SESSION['user_id'])) {
                         <i class="fas fa-cog w-6"></i>
                         <span class="ml-3" x-show="sidebarOpen">Configuraciones</span>
                     </a>
+                </div>
+                <?php elseif (in_array($_SESSION['user_role'], ['nomina', 'auditoria'])): ?>
+                <div class="border-t border-primary-700 mt-4 pt-4">
+                    <?php if ($_SESSION['user_role'] === 'nomina'): ?>
+                    <a href="<?= BASE_URL ?>/importar" 
+                       class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'importar') !== false ? 'active' : '' ?>">
+                        <i class="fas fa-file-import w-6"></i>
+                        <span class="ml-3" x-show="sidebarOpen">Importaciones</span>
+                    </a>
+                    <?php endif; ?>
+                    <?php if ($_SESSION['user_role'] === 'auditoria'): ?>
+                    <a href="<?= BASE_URL ?>/bitacora" 
+                       class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'bitacora') !== false ? 'active' : '' ?>">
+                        <i class="fas fa-book w-6"></i>
+                        <span class="ml-3" x-show="sidebarOpen">Bitácora</span>
+                    </a>
+                    <a href="<?= BASE_URL ?>/auditoria" 
+                       class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'auditoria') !== false ? 'active' : '' ?>">
+                        <i class="fas fa-shield-alt w-6"></i>
+                        <span class="ml-3" x-show="sidebarOpen">Auditoría</span>
+                    </a>
+                    <?php endif; ?>
                 </div>
                 <?php endif; ?>
                 <?php endif; ?>

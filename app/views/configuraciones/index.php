@@ -110,6 +110,17 @@ $isProgramador = ($_SESSION['user_role'] ?? '') === 'programador';
         <h2 class="text-lg font-semibold text-gray-800 mb-2">Bitácora</h2>
         <p class="text-gray-600 text-sm">Registro de acciones y cambios en el sistema</p>
     </a>
+    
+    <!-- Menú del Sistema -->
+    <a href="<?= url('configuraciones/modulos') ?>" class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+        <div class="flex items-center mb-4">
+            <div class="p-3 rounded-full bg-cyan-100 text-cyan-600">
+                <i class="fas fa-bars text-2xl"></i>
+            </div>
+        </div>
+        <h2 class="text-lg font-semibold text-gray-800 mb-2">Menú del Sistema</h2>
+        <p class="text-gray-600 text-sm">Ocultar/mostrar ítems del menú lateral principal</p>
+    </a>
 </div>
 
 <?php if ($isProgramador): ?>

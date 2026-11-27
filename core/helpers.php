@@ -129,6 +129,16 @@ function csrf_token() {
 }
 
 /**
+ * Generate CSRF token field HTML
+ * Returns a hidden input field with the CSRF token
+ * @return string HTML hidden input field
+ */
+function csrf_field() {
+    $token = csrf_token();
+    return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '">';
+}
+
+/**
  * Get flash message
  * Uses the same format as Controller::setFlash() - ['type' => $type, 'message' => $message]
  * 

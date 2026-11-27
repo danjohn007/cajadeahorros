@@ -9,7 +9,7 @@ require_once CORE_PATH . '/Controller.php';
 class NominaController extends Controller {
     
     public function index() {
-        $this->requireAuth();
+        $this->requireRole(['administrador', 'nomina', 'operativo', 'programador']);
         
         // Obtener archivos de nómina
         $archivos = $this->db->fetchAll(
@@ -39,7 +39,7 @@ class NominaController extends Controller {
     }
     
     public function cargar() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'nomina', 'operativo', 'programador']);
         
         $errors = [];
         $preview = null;
@@ -198,7 +198,7 @@ class NominaController extends Controller {
     }
     
     public function procesar() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'nomina', 'operativo', 'programador']);
         
         $id = $this->params['id'] ?? 0;
         
@@ -255,7 +255,7 @@ class NominaController extends Controller {
     }
     
     public function homonimias() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'nomina', 'operativo', 'programador']);
         
         // Obtener registros con homonimia
         $registros = $this->db->fetchAll(
@@ -273,7 +273,7 @@ class NominaController extends Controller {
     }
     
     public function resolver() {
-        $this->requireRole(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'nomina', 'operativo', 'programador']);
         
         $id = $this->params['id'] ?? 0;
         

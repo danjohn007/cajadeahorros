@@ -128,6 +128,16 @@
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
                     </div>
                     
+                    <!-- Campos Personalizados del Tipo de Crédito -->
+                    <div id="camposPersonalizados" class="hidden">
+                        <div class="border-t border-gray-200 pt-4 mt-4 mb-4">
+                            <h4 class="text-md font-semibold text-gray-700 mb-3">
+                                <i class="fas fa-list-alt text-purple-500 mr-2"></i> Información Adicional del Crédito
+                            </h4>
+                        </div>
+                        <div id="camposContainer" class="space-y-4"></div>
+                    </div>
+                    
                     <!-- Observaciones -->
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">Observaciones</label>
@@ -256,6 +266,7 @@ document.addEventListener('DOMContentLoaded', function() {
     tipoSelect.addEventListener('change', function() {
         actualizarTipoInfo();
         simularPago();
+        cargarCamposPersonalizados(this.value);
     });
     montoInput.addEventListener('input', simularPago);
     plazoInput.addEventListener('input', simularPago);
@@ -335,5 +346,100 @@ function clearSocio() {
     document.getElementById('socio_id_hidden').value = '';
     document.getElementById('socio_selected').classList.add('hidden');
     document.getElementById('socio_search').focus();
+}
+
+function cargarCamposPersonalizados(tipoId) {
+    const container = document.getElementById('camposContainer');
+    const wrapper = document.getElementById('camposPersonalizados');
+    
+    if (!tipoId) {
+        wrapper.classList.add('hidden');
+        container.innerHTML = '';
+        return;
+    }
+    
+    fetch('<?= BASE_URL ?>/api/tipo-credito/' + tipoId + '/campos')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return response.json();
+        })
+        .then(campos => {
+            if (!Array.isArray(campos) || campos.length === 0) {
+                wrapper.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+            
+            wrapper.classList.remove('hidden');
+            container.innerHTML = campos.map(campo => renderCampo(campo)).join('');
+        })
+        .catch(err => {
+            console.error('Error cargando campos:', err);
+            wrapper.classList.add('hidden');
+        });
+}
+
+function renderCampo(campo) {
+    const nombre = 'campo_' + campo.id;
+    const esTitulo = campo.campo_tipo === 'titulo';
+    const requerido = campo.es_requerido == 1;
+    const reqAttr = requerido ? 'required' : '';
+    const reqLabel = requerido ? ' <span class="text-red-500">*</span>' : '';
+    const placeholder = escapeHtml(campo.campo_placeholder || '');
+    const etiqueta = escapeHtml(campo.campo_etiqueta);
+    const inputClass = 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500';
+    
+    let inputHtml = '';
+    
+    switch (campo.campo_tipo) {
+        case 'text':
+        case 'email':
+        case 'tel':
+            inputHtml = `<input type="${campo.campo_tipo}" name="${nombre}" placeholder="${placeholder}" ${reqAttr} class="${inputClass}">`;
+            break;
+        case 'number':
+            inputHtml = `<input type="number" name="${nombre}" placeholder="${placeholder}" step="any" ${reqAttr} class="${inputClass}">`;
+            break;
+        case 'date':
+            inputHtml = `<input type="date" name="${nombre}" ${reqAttr} class="${inputClass}">`;
+            break;
+        case 'textarea':
+            inputHtml = `<textarea name="${nombre}" rows="3" placeholder="${placeholder}" ${reqAttr} class="${inputClass}"></textarea>`;
+            break;
+        case 'select': {
+            let opciones = [];
+            try { opciones = JSON.parse(campo.campo_opciones || '[]'); } catch(e) {}
+            const optsHtml = opciones.map(op => `<option value="${escapeHtml(op)}">${escapeHtml(op)}</option>`).join('');
+            inputHtml = `<select name="${nombre}" ${reqAttr} class="${inputClass}"><option value="">Seleccionar...</option>${optsHtml}</select>`;
+            break;
+        }
+        case 'radio': {
+            let opciones = [];
+            try { opciones = JSON.parse(campo.campo_opciones || '[]'); } catch(e) {}
+            inputHtml = '<div class="flex flex-wrap gap-4 mt-1">' + opciones.map((op, i) => 
+                `<label class="inline-flex items-center"><input type="radio" name="${nombre}" value="${escapeHtml(op)}" ${i === 0 && requerido ? 'required' : ''} class="mr-2 text-purple-600"> ${escapeHtml(op)}</label>`
+            ).join('') + '</div>';
+            break;
+        }
+        case 'checkbox':
+            inputHtml = `<label class="inline-flex items-center mt-1"><input type="checkbox" name="${nombre}" value="1" class="mr-2 text-purple-600 rounded"> ${etiqueta}</label>`;
+            return `<div>${inputHtml}</div>`;
+        case 'file':
+            inputHtml = `<input type="file" name="${nombre}" ${reqAttr} class="${inputClass} py-1">`;
+            break;
+        case 'titulo':
+            inputHtml = `<div class="pt-4 mt-4 border-t border-gray-200"><h5 class="text-md font-semibold text-purple-700">${etiqueta}</h5></div>`;
+            break;
+        default:
+            inputHtml = `<input type="text" name="${nombre}" placeholder="${placeholder}" ${reqAttr} class="${inputClass}">`;
+    }
+
+    if (esTitulo) {
+        return inputHtml;
+    }
+    
+    return `<div><label class="block text-sm font-medium text-gray-700 mb-1">${etiqueta}${reqLabel}</label>${inputHtml}</div>`;
 }
 </script>

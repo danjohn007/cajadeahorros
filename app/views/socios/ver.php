@@ -6,7 +6,13 @@
     <div class="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
             <h2 class="text-2xl font-bold text-gray-800">
-                <?= htmlspecialchars($socio['nombre'] . ' ' . $socio['apellido_paterno'] . ' ' . ($socio['apellido_materno'] ?? '')) ?>
+                <?php
+                if (!empty($socio['apellido_paterno'])) {
+                    echo htmlspecialchars($socio['nombre'] . ' ' . $socio['apellido_paterno'] . ' ' . ($socio['apellido_materno'] ?? ''));
+                } else {
+                    echo htmlspecialchars($socio['nombre']);
+                }
+                ?>
             </h2>
             <p class="text-gray-600"><?= htmlspecialchars($socio['numero_socio']) ?></p>
         </div>
@@ -28,10 +34,10 @@
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Main Info -->
     <div class="lg:col-span-2 space-y-6">
-        <!-- Datos Personales -->
+        <!-- Datos SNTE / Identificación -->
         <div class="bg-white rounded-xl shadow-sm p-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                <i class="fas fa-user text-blue-500 mr-2"></i> Datos Personales
+                <i class="fas fa-id-badge text-blue-500 mr-2"></i> Datos SNTE
             </h3>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -40,38 +46,91 @@
                     <p class="font-medium"><?= htmlspecialchars($socio['rfc'] ?? '-') ?></p>
                 </div>
                 <div>
+                    <label class="text-sm text-gray-500">Homonimia</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['homonimia'] ?? '-') ?></p>
+                </div>
+                <div>
                     <label class="text-sm text-gray-500">CURP</label>
                     <p class="font-medium"><?= htmlspecialchars($socio['curp'] ?? '-') ?></p>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-500">Fecha de Nacimiento</label>
-                    <p class="font-medium"><?= $socio['fecha_nacimiento'] ? date('d/m/Y', strtotime($socio['fecha_nacimiento'])) : '-' ?></p>
-                </div>
-                <div>
-                    <label class="text-sm text-gray-500">Género</label>
-                    <p class="font-medium">
-                        <?php
-                        $generos = ['M' => 'Masculino', 'F' => 'Femenino', 'O' => 'Otro'];
-                        echo $generos[$socio['genero']] ?? '-';
-                        ?>
-                    </p>
-                </div>
-                <div>
-                    <label class="text-sm text-gray-500">Estado Civil</label>
-                    <p class="font-medium"><?= ucfirst($socio['estado_civil'] ?? '-') ?></p>
-                </div>
-                <div>
-                    <label class="text-sm text-gray-500">Estatus</label>
+                    <label class="text-sm text-gray-500">Estado Laboral</label>
                     <?php
+                    $estadoVal = strtolower($socio['estado'] ?? $socio['estatus'] ?? 'activo');
                     $statusColors = [
-                        'activo' => 'bg-green-100 text-green-800',
-                        'inactivo' => 'bg-gray-100 text-gray-800',
-                        'suspendido' => 'bg-yellow-100 text-yellow-800',
-                        'baja' => 'bg-red-100 text-red-800'
+                        'activo'      => 'bg-green-100 text-green-800',
+                        'inactivo'    => 'bg-gray-100 text-gray-800',
+                        'suspendido'  => 'bg-yellow-100 text-yellow-800',
+                        'baja'        => 'bg-red-100 text-red-800',
+                        'jubilado'    => 'bg-purple-100 text-purple-800',
+                        'comisionado' => 'bg-blue-100 text-blue-800',
+                        'licencia'    => 'bg-orange-100 text-orange-800',
                     ];
-                    $color = $statusColors[$socio['estatus']] ?? 'bg-gray-100 text-gray-800';
+                    $color = $statusColors[$estadoVal] ?? 'bg-gray-100 text-gray-800';
                     ?>
-                    <p><span class="px-2 py-1 text-xs font-medium rounded-full <?= $color ?>"><?= ucfirst($socio['estatus']) ?></span></p>
+                    <p><span class="px-2 py-1 text-xs font-medium rounded-full <?= $color ?>">
+                        <?= htmlspecialchars(!empty($socio['estado']) ? $socio['estado'] : ucfirst($socio['estatus'] ?? 'activo')) ?>
+                    </span></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Enlace</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['enlace'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Ofrec</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['ofrec'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Dependencia</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['dependencia'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Subdependencia</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['subdependencia'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Direc</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['direc'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Dpto</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['dpto'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Ofna</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['ofna'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Plaza</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['plaza'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Categoría</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['categoria'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Edo. Plaza</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['edoplaza'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Municipio</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['municipio'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Zona de Pago</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['znapago'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Región</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['region'] ?? '-') ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Fecha Inicio</label>
+                    <p class="font-medium"><?= !empty($socio['fechainicio']) ? date('d/m/Y', strtotime($socio['fechainicio'])) : '-' ?></p>
+                </div>
+                <div>
+                    <label class="text-sm text-gray-500">Fecha Cancelación</label>
+                    <p class="font-medium"><?= !empty($socio['fechacanc']) ? date('d/m/Y', strtotime($socio['fechacanc'])) : '-' ?></p>
                 </div>
                 <?php if (!empty($socio['asesor_nombre'])): ?>
                 <div>
@@ -94,58 +153,18 @@
                     <p class="font-medium"><?= htmlspecialchars($socio['telefono'] ?? '-') ?></p>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-500">Celular</label>
-                    <p class="font-medium"><?= htmlspecialchars($socio['celular'] ?? '-') ?></p>
-                </div>
-                <div class="md:col-span-2">
                     <label class="text-sm text-gray-500">Correo Electrónico</label>
-                    <p class="font-medium"><?= htmlspecialchars($socio['email'] ?? '-') ?></p>
-                </div>
-                <div class="md:col-span-2">
-                    <label class="text-sm text-gray-500">Dirección</label>
-                    <p class="font-medium">
-                        <?= htmlspecialchars($socio['direccion'] ?? '') ?>
-                        <?php if ($socio['colonia']): ?>, <?= htmlspecialchars($socio['colonia']) ?><?php endif; ?>
-                        <?php if ($socio['municipio']): ?>, <?= htmlspecialchars($socio['municipio']) ?><?php endif; ?>
-                        <?php if ($socio['estado']): ?>, <?= htmlspecialchars($socio['estado']) ?><?php endif; ?>
-                        <?php if ($socio['codigo_postal']): ?> C.P. <?= htmlspecialchars($socio['codigo_postal']) ?><?php endif; ?>
-                    </p>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Información Laboral -->
-        <div class="bg-white rounded-xl shadow-sm p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
-                <i class="fas fa-briefcase text-purple-500 mr-2"></i> Información Laboral
-            </h3>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="text-sm text-gray-500">Unidad de Trabajo</label>
-                    <p class="font-medium"><?= htmlspecialchars($socio['unidad_trabajo'] ?? '-') ?></p>
+                    <p class="font-medium"><?= htmlspecialchars($socio['correo'] ?? $socio['email'] ?? '-') ?></p>
                 </div>
                 <div>
-                    <label class="text-sm text-gray-500">Puesto</label>
-                    <p class="font-medium"><?= htmlspecialchars($socio['puesto'] ?? '-') ?></p>
-                </div>
-                <div>
-                    <label class="text-sm text-gray-500">Número de Empleado</label>
-                    <p class="font-medium"><?= htmlspecialchars($socio['numero_empleado'] ?? '-') ?></p>
-                </div>
-                <div>
-                    <label class="text-sm text-gray-500">Fecha de Ingreso</label>
-                    <p class="font-medium"><?= $socio['fecha_ingreso_trabajo'] ? date('d/m/Y', strtotime($socio['fecha_ingreso_trabajo'])) : '-' ?></p>
-                </div>
-                <div>
-                    <label class="text-sm text-gray-500">Salario Mensual</label>
-                    <p class="font-medium">$<?= number_format($socio['salario_mensual'] ?? 0, 2) ?></p>
+                    <label class="text-sm text-gray-500">Usuario del sistema</label>
+                    <p class="font-medium"><?= htmlspecialchars($socio['usuario'] ?? '-') ?></p>
                 </div>
             </div>
         </div>
         
         <!-- Beneficiario -->
-        <?php if ($socio['beneficiario_nombre']): ?>
+        <?php if (!empty($socio['beneficiario_nombre'])): ?>
         <div class="bg-white rounded-xl shadow-sm p-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
                 <i class="fas fa-users text-orange-500 mr-2"></i> Beneficiario
