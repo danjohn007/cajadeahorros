@@ -324,11 +324,11 @@ class CarteraController extends Controller {
                     
                     $monto_aplicar = min($monto_restante, $amortizacion['monto_total']);
                     
-                    $this->db->update('amortizacion', $amortizacion['id'], [
+                    $this->db->update('amortizacion', [
                         'monto_pagado' => $amortizacion['monto_pagado'] + $monto_aplicar,
                         'fecha_pago' => $fecha_pago,
                         'estatus' => ($amortizacion['monto_pagado'] + $monto_aplicar >= $amortizacion['monto_total']) ? 'pagado' : 'parcial'
-                    ]);
+                    ], 'id = :id', ['id' => $amortizacion['id']]);
                     
                     $monto_restante -= $monto_aplicar;
                 }
@@ -461,10 +461,10 @@ class CarteraController extends Controller {
                 ]);
                 
                 if ($tipo === 'total') {
-                    $this->db->update('creditos', $credito_id, [
+                    $this->db->update('creditos', [
                         'estatus' => 'liquidado',
                         'saldo_actual' => 0
-                    ]);
+                    ], 'id = :id', ['id' => $credito_id]);
                 }
                 
                 $this->setFlash('success', 'Prepago registrado correctamente');
@@ -518,9 +518,9 @@ class CarteraController extends Controller {
                 
                 // Actualizar tipo de cartera
                 $nuevo_tipo = ($tipo_traspaso === 'vigente_a_vencida') ? 'vencida' : 'vigente';
-                $this->db->update('creditos', $credito_id, [
+                $this->db->update('creditos', [
                     'tipo_cartera' => $nuevo_tipo
-                ]);
+                ], 'id = :id', ['id' => $credito_id]);
                 
                 $this->logAction(
                     'traspaso_cartera',
