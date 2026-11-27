@@ -1,0 +1,66 @@
+# Análisis de datos con PySpark
+
+Scripts que leen la base de datos de la caja de ahorros y generan reportes agregados en CSV.
+Corren fuera de la app PHP y no modifican la base (solo lectura).
+
+## Requisitos
+
+- Python 3.10 a 3.13
+- Java 17 o 21 (recomendado). Con Java 18-23 funciona gracias a una opción en `common.py`; con Java 24+ no.
+- `pip install -r requirements.txt`
+
+## Uso
+
+```bash
+# Desde la base MySQL (mismas variables que config/config.php)
+export DB_HOST=... DB_NAME=... DB_USER=... DB_PASS=...
+python run_all.py            # los tres análisis
+python run_all.py mora       # solo uno: mora | ahorro | creditos
+```
+
+En PowerShell: `$env:DB_HOST="..."; $env:DB_NAME="..."; ...`
+
+Sin acceso directo a la base, exporta las tablas a CSV (`<tabla>.csv` con encabezados) y usa:
+
+```bash
+export ANALYTICS_CSV_DIR=/ruta/a/csv
+python run_all.py
+```
+
+Tablas que se leen: `creditos`, `amortizacion`, `tipos_credito`, `pagos_credito`, `socios`,
+`unidades_trabajo`, `cuentas_ahorro`, `movimientos_ahorro`.
+
+Los resultados quedan en `analytics/output/` (o en `ANALYTICS_OUTPUT_DIR`). Esa carpeta no se sube a git
+porque contiene datos de socios.
+
+## Reportes
+
+| Análisis | Archivo | Contenido |
+|---|---|---|
+| Mora | `mora_antiguedad_saldos` | Saldo vencido por rango de días (1-30, 31-60, 61-90, 90+) |
+| | `mora_por_tipo_credito` | Cartera, saldo vencido e índice de morosidad por tipo |
+| | `mora_por_unidad_trabajo` | Lo mismo por unidad de trabajo |
+| | `mora_top_riesgo` | 100 créditos con mayor puntaje de riesgo |
+| Ahorro | `ahorro_evolucion_mensual` | Aportaciones, retiros, intereses y flujo neto por mes |
+| | `ahorro_origen_aportaciones` | Aportaciones por origen (nómina, ventanilla, transferencia) |
+| | `ahorro_retencion` | Cuentas activas, inactivas (6+ meses) y sin aportaciones |
+| | `socios_ahorro_por_unidad` | Socios, ahorro total y promedio por unidad |
+| | `socios_perfil_demografico` | Socios y salario promedio por grupo de edad y género |
+| Créditos | `creditos_colocacion_mensual` | Créditos y monto colocado por mes |
+| | `creditos_aprobacion_por_tipo` | Tasa de rechazo y días de resolución |
+| | `creditos_ingresos_mensuales` | Capital, intereses y mora cobrados por mes |
+| | `creditos_cartera_por_tipo` | Saldo vigente, ticket promedio, castigados y liquidados |
+
+## Definiciones
+
+- **Cartera vigente:** créditos con estatus `activo` o `formalizado`.
+- **Cuota vencida:** estatus `vencido`, o `pendiente` con fecha de vencimiento pasada.
+- **Índice de morosidad:** saldo vencido (cuotas) dividido entre saldo de cartera. Es una aproximación: suma cuotas
+  vencidas, no el saldo insoluto completo de los créditos en mora.
+- **Puntaje de riesgo (0-100):** 50 puntos por días de mora (tope 90 días), 30 por la proporción del saldo
+  vencido sobre el saldo actual y 20 por la carga cuota/salario (tope 40%). Es una regla simple para priorizar
+  cobranza, no un modelo estadístico.
+
+## Seguridad
+
+Las credenciales se leen solo de variables de entorno. Usa un usuario de base de datos con permisos de solo lectura.
