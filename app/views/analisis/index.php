@@ -1,17 +1,17 @@
 <!-- Header -->
 <div class="mb-6">
     <h2 class="text-2xl font-bold text-gray-800">Módulo de Análisis de Datos</h2>
-    <p class="text-gray-600">Análisis avanzado con integración PySpark</p>
+    <p class="text-gray-600">Análisis de cartera, ahorro y socios con datos reales</p>
 </div>
 
-<!-- Panel de analítica (PySpark) -->
+<!-- Panel de analítica -->
 <a href="<?= BASE_URL ?>/analisis/panel" class="block mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100">
     <div class="flex items-center justify-between">
         <div class="flex items-center">
             <i class="fas fa-chart-line text-blue-600 text-2xl mr-4"></i>
             <div>
                 <p class="font-semibold text-blue-900">Panel de analítica</p>
-                <p class="text-sm text-blue-700">Mora y riesgo, ahorro y socios, colocación y rentabilidad con datos reales calculados por PySpark.</p>
+                <p class="text-sm text-blue-700">Mora y riesgo, ahorro y socios, colocación y rentabilidad con datos reales calculados por la base de datos.</p>
             </div>
         </div>
         <i class="fas fa-chevron-right text-blue-400"></i>

@@ -52,7 +52,8 @@ if (DEBUG_MODE) {
 }
 
 // Iniciar sesión
-if (session_status() === PHP_SESSION_NONE) {
+// (no en línea de comandos: los cron, como analytics/ejecutar.php, no usan sesión)
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_name(SESSION_NAME);
     session_start();
 }

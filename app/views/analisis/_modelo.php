@@ -1,6 +1,6 @@
 <?php
 /**
- * Componente compartido: dibuja el resultado de uno de los 4 análisis de PySpark.
+ * Componente compartido: dibuja el resultado de uno de los 4 análisis de datos.
  *
  *   analisis_modelo($tipo, $resultado, $prefijo, $nombres = [])
  *
@@ -46,7 +46,7 @@ if (!function_exists('an_money')) {
         $colores = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4'];
 
         if (!empty($r['generado_en'])) {
-            echo '<p class="text-xs text-gray-500 mb-4"><i class="fas fa-microchip mr-1"></i>Calculado con PySpark el '
+            echo '<p class="text-xs text-gray-500 mb-4"><i class="fas fa-microchip mr-1"></i>Calculado el '
                 . an_e(date('d/m/Y H:i', strtotime($r['generado_en']))) . '</p>';
         }
 

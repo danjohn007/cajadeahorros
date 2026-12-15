@@ -44,8 +44,8 @@ class AnalisisController extends Controller {
     }
     
     /**
-     * Panel de analítica: muestra los reportes que PySpark publicó en
-     * analytics_resultados (ver analytics/README.md). No ejecuta Spark.
+     * Panel de analítica: muestra los reportes que analytics/ejecutar.php publicó en
+     * analytics_resultados (ver analytics/README.md). No calcula nada al abrirse.
      */
     public function panel() {
         $this->requireAuth();
@@ -368,7 +368,7 @@ class AnalisisController extends Controller {
         $apiUrl = getConfig('pyspark_api_url', 'http://localhost:5000');
         $apiToken = getConfig('pyspark_api_token', '');
         
-        // Sin API remota configurada: usar los resultados que PySpark publicó en analytics_resultados
+        // Sin API remota configurada: usar los resultados que analytics/ejecutar.php publicó en analytics_resultados
         if (empty($apiUrl) || $apiUrl === 'http://localhost:5000') {
             return $this->leerResultadoPublicado($tipoAnalisis, $parametros);
         }
@@ -438,8 +438,8 @@ class AnalisisController extends Controller {
     }
     
     /**
-     * Lee el resultado que PySpark dejó en analytics_resultados (clave modelo_<tipo>)
-     * y aplica los filtros que se pueden resolver sin volver a ejecutar Spark.
+     * Lee el resultado que analytics/ejecutar.php dejó en analytics_resultados (clave modelo_<tipo>)
+     * y aplica los filtros que se pueden resolver sin volver a calcular.
      */
     private function leerResultadoPublicado($tipoAnalisis, $parametros) {
         $inicio = microtime(true);
@@ -458,12 +458,12 @@ class AnalisisController extends Controller {
         }
 
         if (!$fila) {
-            return ['success' => false, 'error' => 'Todavía no hay resultados de PySpark para este análisis. Ejecuta "python run_all.py --publicar" en la carpeta analytics.'];
+            return ['success' => false, 'error' => 'Todavía no hay resultados para este análisis. Ejecuta "php analytics/ejecutar.php" o espera al cron programado.'];
         }
 
         $data = json_decode($fila['datos'], true);
         if (!is_array($data)) {
-            return ['success' => false, 'error' => 'El resultado publicado está dañado. Vuelve a ejecutar PySpark.'];
+            return ['success' => false, 'error' => 'El resultado publicado está dañado. Vuelve a ejecutar analytics/ejecutar.php.'];
         }
 
         $data = $this->aplicarParametros($tipoAnalisis, $data, $parametros);

@@ -1,8 +1,4 @@
+# Restos locales de la versión con PySpark (ya no se usan)
 output/
-__pycache__/
-*.pyc
-spark-warehouse/
-metastore_db/
-derby.log
-*.local.ps1
 .venv/
+__pycache__/

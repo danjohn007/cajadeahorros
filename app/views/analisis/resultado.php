@@ -4,7 +4,7 @@
         <i class="fas fa-arrow-left mr-1"></i> Volver al Historial
     </a>
     <h2 class="text-2xl font-bold text-gray-800">Resultado de Análisis</h2>
-    <p class="text-gray-600"><?= ucwords(str_replace('_', ' ', $analisis['tipo_analisis'])) ?> · datos reales calculados con PySpark</p>
+    <p class="text-gray-600"><?= ucwords(str_replace('_', ' ', $analisis['tipo_analisis'])) ?> · datos reales de la base de datos</p>
 </div>
 
 <!-- Analysis Info -->

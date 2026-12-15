@@ -1,16 +1,12 @@
 -- =====================================================
--- Actualización v2.15: Resultados de analítica (PySpark)
+-- Actualización v2.15: Resultados de analítica
 -- Sistema de Gestión Integral de Caja de Ahorros
 -- Compatible con MySQL 5.7+
 -- =====================================================
 --
--- Los scripts de analytics/ (PySpark) escriben aquí un registro por reporte
--- (clave) con los datos en JSON. El panel "Análisis de Datos > Panel de
--- analítica" solo lee esta tabla; no ejecuta Spark.
---
--- Permisos sugeridos para el usuario que usa PySpark:
---   GRANT SELECT ON <base>.* TO 'analytics'@'%';
---   GRANT INSERT, UPDATE ON <base>.analytics_resultados TO 'analytics'@'%';
+-- analytics/ejecutar.php (SQL y PHP, programado con cron) escribe aquí un registro
+-- por reporte (clave) con los datos en JSON. "Análisis de Datos" y el "Panel de
+-- analítica" solo leen esta tabla. Usa el mismo usuario de base de datos que la app.
 -- =====================================================
 
 CREATE TABLE IF NOT EXISTS analytics_resultados (
