@@ -22,13 +22,13 @@ class AuditoriaController extends Controller {
         // Estadísticas generales
         $stats = [
             'acciones_hoy' => $this->db->fetch(
-                "SELECT COUNT(*) as total FROM bitacora WHERE DATE(fecha) = CURDATE()"
+                "SELECT COUNT(*) as total FROM bitacora WHERE fecha >= CURDATE() AND fecha < CURDATE() + INTERVAL 1 DAY"
             )['total'],
             'usuarios_activos' => $this->db->fetch(
                 "SELECT COUNT(DISTINCT usuario_id) as total FROM bitacora WHERE fecha >= DATE_SUB(NOW(), INTERVAL 24 HOUR)"
             )['total'],
             'errores_sistema' => $this->db->fetch(
-                "SELECT COUNT(*) as total FROM logs_sistema WHERE nivel IN ('error', 'critical') AND DATE(fecha) = CURDATE()"
+                "SELECT COUNT(*) as total FROM logs_sistema WHERE nivel IN ('error', 'critical') AND fecha >= CURDATE() AND fecha < CURDATE() + INTERVAL 1 DAY"
             )['total'] ?? 0,
             'sesiones_activas' => $this->db->fetch(
                 "SELECT COUNT(*) as total FROM sesiones_usuario WHERE activa = 1"
@@ -40,11 +40,11 @@ class AuditoriaController extends Controller {
         $params = [];
         
         if ($fechaInicio) {
-            $conditions .= ' AND DATE(b.fecha) >= :fecha_inicio';
+            $conditions .= ' AND b.fecha >= :fecha_inicio';
             $params['fecha_inicio'] = $fechaInicio;
         }
         if ($fechaFin) {
-            $conditions .= ' AND DATE(b.fecha) <= :fecha_fin';
+            $conditions .= ' AND b.fecha < DATE_ADD(:fecha_fin, INTERVAL 1 DAY)';
             $params['fecha_fin'] = $fechaFin;
         }
         if ($usuario) {

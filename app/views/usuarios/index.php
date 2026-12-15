@@ -15,6 +15,26 @@
     </a>
 </div>
 
+<form method="GET" action="<?= url('usuarios') ?>" class="bg-white rounded-lg shadow-md p-4 mb-4 flex flex-wrap gap-3 items-end">
+    <div class="flex-1 min-w-[220px]">
+        <label for="q" class="block text-sm font-medium text-gray-700 mb-1">Buscar</label>
+        <input type="text" id="q" name="q" value="<?= htmlspecialchars($search ?? '') ?>" placeholder="Nombre o correo"
+               class="w-full rounded-md border border-gray-300 px-3 py-2">
+    </div>
+    <div>
+        <label for="rol" class="block text-sm font-medium text-gray-700 mb-1">Rol</label>
+        <select id="rol" name="rol" class="rounded-md border border-gray-300 px-3 py-2">
+            <option value="">Todos</option>
+            <?php foreach (($roles ?? []) as $r): ?>
+                <option value="<?= htmlspecialchars($r['rol']) ?>" <?= ($rolFiltro ?? '') === $r['rol'] ? 'selected' : '' ?>>
+                    <?= htmlspecialchars(ucfirst($r['rol'])) ?> (<?= number_format($r['total']) ?>)
+                </option>
+            <?php endforeach; ?>
+        </select>
+    </div>
+    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Filtrar</button>
+</form>
+
 <div class="bg-white rounded-lg shadow-md overflow-hidden">
     <div class="overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
@@ -35,7 +55,7 @@
                             <div class="flex items-center">
                                 <div class="h-10 w-10 flex-shrink-0">
                                     <span class="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 font-medium">
-                                        <?= strtoupper(substr($u['nombre'], 0, 1)) ?>
+                                        <?= strtoupper(substr($u['nombre'] ?? '', 0, 1)) ?>
                                     </span>
                                 </div>
                                 <div class="ml-4">
@@ -85,7 +105,28 @@
                         </td>
                     </tr>
                 <?php endforeach; ?>
+                <?php if (empty($usuarios)): ?>
+                    <tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">Ningún usuario coincide con el filtro.</td></tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
+    <?php if (($totalPages ?? 1) > 1): ?>
+    <?php $qs = '&q=' . urlencode($search ?? '') . '&rol=' . urlencode($rolFiltro ?? ''); ?>
+    <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
+        <p class="text-sm text-gray-600">Mostrando <?= count($usuarios) ?> de <?= number_format($total) ?> usuarios</p>
+        <div class="flex space-x-2">
+            <?php if ($page > 1): ?>
+                <a href="<?= url('usuarios?page=' . ($page - 1) . $qs) ?>" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50"><i class="fas fa-chevron-left"></i></a>
+            <?php endif; ?>
+            <?php for ($i = max(1, $page - 2); $i <= min($totalPages, $page + 2); $i++): ?>
+                <a href="<?= url('usuarios?page=' . $i . $qs) ?>"
+                   class="px-3 py-1 border rounded-lg <?= $i === $page ? 'bg-blue-600 text-white border-blue-600' : 'border-gray-300 hover:bg-gray-50' ?>"><?= $i ?></a>
+            <?php endfor; ?>
+            <?php if ($page < $totalPages): ?>
+                <a href="<?= url('usuarios?page=' . ($page + 1) . $qs) ?>" class="px-3 py-1 border border-gray-300 rounded-lg hover:bg-gray-50"><i class="fas fa-chevron-right"></i></a>
+            <?php endif; ?>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>

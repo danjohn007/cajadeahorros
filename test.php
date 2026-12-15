@@ -20,6 +20,12 @@ if (file_exists($configFile)) {
     $configLoaded = true;
 }
 
+// Esta pagina de diagnostico solo existe en modo debug: en produccion responde 404
+if (!defined('DEBUG_MODE') || !DEBUG_MODE) {
+    http_response_code(404);
+    exit;
+}
+
 // Habilitar errores solo si DEBUG_MODE está activo
 if (defined('DEBUG_MODE') && DEBUG_MODE) {
     error_reporting(E_ALL);

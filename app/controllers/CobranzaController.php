@@ -66,7 +66,7 @@ class CobranzaController extends Controller {
                     'observaciones' => 'Asignado a agente de cobranza ID: ' . $usuario_id
                 ]);
                 
-                $this->logAction(
+                $this->registrarBitacora(
                     $_SESSION['user_id'],
                     'asignar_agente_cobranza',
                     "Agente de cobranza asignado a crédito #$credito_id",
@@ -85,13 +85,15 @@ class CobranzaController extends Controller {
         // Listar créditos vencidos sin asignar
         $creditosVencidos = $this->db->fetchAll(
             "SELECT c.*, s.nombre, s.apellido_paterno,
-                    COUNT(a.id) as pagos_vencidos
+                    COUNT(a.id) as pagos_vencidos,
+                    MAX(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as dias_mora_max,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as monto_vencido
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
              JOIN amortizacion a ON c.id = a.credito_id
              WHERE c.estatus IN ('activo', 'formalizado')
              AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
-             GROUP BY c.id"
+             GROUP BY c.id, s.nombre, s.apellido_paterno"
         );
         
         // Listar agentes de cobranza (usuarios operativos)
@@ -157,7 +159,7 @@ class CobranzaController extends Controller {
                     'observaciones' => $observaciones
                 ]);
                 
-                $this->logAction(
+                $this->registrarBitacora(
                     $_SESSION['user_id'],
                     'crear_convenio_pago',
                     "Convenio de pago creado para crédito #$credito_id",
@@ -191,13 +193,14 @@ class CobranzaController extends Controller {
         $creditosVencidos = $this->db->fetchAll(
             "SELECT c.id, c.numero_credito, s.nombre, s.apellido_paterno,
                     COUNT(a.id) as pagos_vencidos,
-                    SUM(a.monto_total) as monto_vencido
+                    MAX(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as dias_mora_max,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as monto_vencido
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
              JOIN amortizacion a ON c.id = a.credito_id
              WHERE c.estatus IN ('activo', 'formalizado')
              AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
-             GROUP BY c.id"
+             GROUP BY c.id, c.numero_credito, s.nombre, s.apellido_paterno"
         );
         
         $this->view('cobranza/convenios', [
@@ -247,7 +250,7 @@ class CobranzaController extends Controller {
                     ]);
                 }
                 
-                $this->logAction(
+                $this->registrarBitacora(
                     $_SESSION['user_id'],
                     'liquidar_credito',
                     "Liquidación de crédito #$credito_id - Tipo: $tipo",

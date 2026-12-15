@@ -7,6 +7,11 @@ RewriteEngine On
 # Para subcarpeta: RewriteBase /nombre-subcarpeta/
 # La configuración predeterminada detecta automáticamente
 
+# Carpetas internas: nunca se sirven por web (codigo, esquemas SQL, analitica, git)
+RewriteRule ^(app|config|core|database|docs|analytics|server|\.git|\.github)(/|$) - [F,L]
+RewriteRule ^(README|ACTUALIZACION_V[0-9.]+|CSRF_FIELD_FIX|ERROR_RESOLUTION|REQUERIMIENTOS_FALTANTES)\.md$ - [F,L]
+RewriteRule \.(sql|log|md|zip|bak)$ - [F,L]
+
 # Si el archivo existe, servirlo directamente
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
@@ -23,15 +28,15 @@ RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
 # RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # Configuración de seguridad
-<Files ".env">
-    Order allow,deny
-    Deny from all
-</Files>
-
-<Files "config.php">
-    Order allow,deny
-    Deny from all
-</Files>
+<FilesMatch "^(\.env.*|config\.php|config\.local\.php|error_log)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
 
 # Deshabilitar listado de directorios
 Options -Indexes

@@ -34,7 +34,7 @@
                 <?php if ($socio): ?>
                     <input type="hidden" name="socio_id" value="<?= $socio['id'] ?>">
                     <div class="px-3 py-2 bg-gray-100 border border-gray-300 rounded-md">
-                        <strong><?= htmlspecialchars($socio['nombre']) ?></strong> - <?= htmlspecialchars($socio['numero_socio']) ?>
+                        <strong><?= htmlspecialchars($socio['nombre'] ?? '') ?></strong> - <?= htmlspecialchars($socio['numero_socio'] ?? '') ?>
                     </div>
                 <?php else: ?>
                     <select name="socio_id" id="socio_id" required

@@ -24,7 +24,7 @@ class DispersionController extends Controller {
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
              LEFT JOIN productos_financieros pf ON c.producto_financiero_id = pf.id
-             WHERE c.estatus IN ('aprobado', 'formalizacion')
+             WHERE c.estatus = 'autorizado'
              ORDER BY c.fecha_solicitud DESC"
         );
         
@@ -40,7 +40,7 @@ class DispersionController extends Controller {
     public function registrar($id) {
         $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$id]);
         
-        if (!$credito || $credito['estatus'] !== 'aprobado') {
+        if (!$credito || $credito['estatus'] !== 'autorizado') {
             $this->redirect('/dispersion');
             return;
         }
@@ -58,7 +58,7 @@ class DispersionController extends Controller {
                     'numero_pagare' => $numero_pagare
                 ]);
                 
-                $this->logAction(
+                $this->registrarBitacora(
                     $_SESSION['user_id'],
                     'formalizar_credito',
                     "Crédito formalizado #$id - Contrato: $numero_contrato",

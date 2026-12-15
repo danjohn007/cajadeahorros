@@ -11,13 +11,43 @@ class UsuariosController extends Controller {
     public function index() {
         $this->requireRole(['administrador']);
         
+        // Cada socio tiene su propio usuario (decenas de miles): se pagina y se filtra
+        $search = trim($_GET['q'] ?? '');
+        $rolFiltro = trim($_GET['rol'] ?? '');
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $perPage = 50;
+
+        $conditions = '1=1';
+        $params = [];
+        if ($search !== '') {
+            $conditions .= ' AND (nombre LIKE :q1 OR email LIKE :q2)';
+            $params['q1'] = $params['q2'] = "%{$search}%";
+        }
+        if ($rolFiltro !== '') {
+            $conditions .= ' AND rol = :rol';
+            $params['rol'] = $rolFiltro;
+        }
+
+        $total = (int)$this->db->fetch("SELECT COUNT(*) AS total FROM usuarios WHERE {$conditions}", $params)['total'];
+        $totalPages = max(1, (int)ceil($total / $perPage));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * $perPage;
+
         $usuarios = $this->db->fetchAll(
-            "SELECT * FROM usuarios ORDER BY nombre"
+            "SELECT * FROM usuarios WHERE {$conditions} ORDER BY nombre, id LIMIT {$perPage} OFFSET {$offset}",
+            $params
         );
-        
+        $roles = $this->db->fetchAll("SELECT rol, COUNT(*) AS total FROM usuarios GROUP BY rol ORDER BY rol");
+
         $this->view('usuarios/index', [
             'pageTitle' => 'Gestión de Usuarios',
-            'usuarios' => $usuarios
+            'usuarios' => $usuarios,
+            'search' => $search,
+            'rolFiltro' => $rolFiltro,
+            'roles' => $roles,
+            'total' => $total,
+            'page' => $page,
+            'totalPages' => $totalPages
         ]);
     }
     

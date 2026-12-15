@@ -80,9 +80,9 @@
                     <?php foreach ($creditos as $credito): ?>
                         <option value="<?= $credito['id'] ?>" <?= ($inversion['credito_id'] ?? '') == $credito['id'] ? 'selected' : '' ?>>
                             <?= htmlspecialchars($credito['numero_credito']) ?> - 
-                            <?= htmlspecialchars($credito['tipo']) ?> - 
+                            <?= htmlspecialchars($credito['tipo'] ?? '') ?> - 
                             $<?= number_format($credito['monto_autorizado'], 2) ?> 
-                            (<?= htmlspecialchars($credito['socio']) ?>)
+                            (<?= htmlspecialchars($credito['socio'] ?? '') ?>)
                         </option>
                     <?php endforeach; ?>
                 </select>

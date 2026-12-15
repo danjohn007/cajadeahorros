@@ -181,8 +181,8 @@ class AnalisisController extends Controller {
         }
         
         // Decodificar JSON
-        $analisis['parametros'] = json_decode($analisis['parametros'], true);
-        $analisis['resultado'] = json_decode($analisis['resultado'], true);
+        $analisis['parametros'] = json_decode($analisis['parametros'] ?? 'null', true);
+        $analisis['resultado'] = json_decode($analisis['resultado'] ?? 'null', true);
 
         // El análisis guarda solo el número de socio; el nombre se consulta al mostrarlo
         if ($analisis['tipo_analisis'] === 'prediccion_morosidad' && !empty($analisis['resultado']['socios_en_riesgo'])) {
@@ -216,7 +216,7 @@ class AnalisisController extends Controller {
             $this->redirect('analisis');
         }
         
-        $resultado = json_decode($analisis['resultado'], true);
+        $resultado = json_decode($analisis['resultado'] ?? 'null', true);
         
         switch ($formato) {
             case 'json':

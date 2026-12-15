@@ -22,15 +22,15 @@ class ApiController extends Controller {
             "SELECT id, numero_socio, nombre, apellido_paterno, apellido_materno, rfc, curp
              FROM socios
              WHERE estatus = 'activo' AND (
-                nombre LIKE :q OR 
-                apellido_paterno LIKE :q OR 
-                apellido_materno LIKE :q OR
-                rfc LIKE :q OR 
-                curp LIKE :q OR
-                numero_socio LIKE :q
+                nombre LIKE :q1 OR 
+                apellido_paterno LIKE :q2 OR 
+                apellido_materno LIKE :q3 OR
+                rfc LIKE :q4 OR 
+                curp LIKE :q5 OR
+                numero_socio LIKE :q6
              )
              LIMIT 10",
-            ['q' => "%{$q}%"]
+            array_fill_keys(['q1', 'q2', 'q3', 'q4', 'q5', 'q6'], "%{$q}%")
         );
         
         $this->json(['results' => $results]);

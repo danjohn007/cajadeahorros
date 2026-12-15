@@ -1134,7 +1134,7 @@ class CreditosController extends Controller {
             }
             
             // Calcular edad
-            $edad = floor((time() - strtotime($credito['fecha_nacimiento'])) / (365.25 * 24 * 60 * 60));
+            $edad = floor((time() - strtotime($credito['fecha_nacimiento'] ?? 'now')) / (365.25 * 24 * 60 * 60));
             
             $this->view('creditos/propuesta', [
                 'pageTitle' => 'Propuesta de Crédito',
@@ -1179,7 +1179,7 @@ class CreditosController extends Controller {
         $socio = $this->db->fetch("SELECT * FROM socios WHERE id = ?", [$credito['socio_id']]);
         
         // Validar edad vs plazo
-        $edad = floor((time() - strtotime($socio['fecha_nacimiento'])) / (365.25 * 24 * 60 * 60));
+        $edad = floor((time() - strtotime($socio['fecha_nacimiento'] ?? 'now')) / (365.25 * 24 * 60 * 60));
         $plazo_maximo = ($edad >= 69) ? 12 : 999;
         
         $validaciones = [
@@ -1293,7 +1293,7 @@ class CreditosController extends Controller {
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
              LEFT JOIN productos_financieros pf ON c.producto_financiero_id = pf.id
-             WHERE c.estatus = 'revision'
+             WHERE c.estatus = 'en_revision'
              ORDER BY c.fecha_solicitud ASC"
         );
         
@@ -1324,8 +1324,7 @@ class CreditosController extends Controller {
                 
                 $this->db->update('creditos', [
                     'estatus' => 'rechazado',
-                    'motivo_rechazo' => $motivo_rechazo,
-                    'fecha_rechazo' => date('Y-m-d')
+                    'motivo_rechazo' => $motivo_rechazo
                 ], 'id = :id', ['id' => $id]);
                 
                 $this->logAction(

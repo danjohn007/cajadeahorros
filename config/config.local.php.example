@@ -1,0 +1,14 @@
+<?php
+/**
+ * Configuración propia de esta instalación.
+ * Copia este archivo como config.local.php y pon los datos reales.
+ * config.local.php NO se sube a git (está en .gitignore).
+ */
+
+define('DB_HOST', 'localhost');
+define('DB_NAME', 'nombre_de_la_base');
+define('DB_USER', 'usuario_de_la_base');
+define('DB_PASS', 'contraseña_de_la_base');
+
+// true solo mientras se depura; en producción debe ser false
+define('DEBUG_MODE', false);

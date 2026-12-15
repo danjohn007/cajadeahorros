@@ -91,7 +91,7 @@
             <div class="text-center mb-4">
                 <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2">
                     <span class="text-blue-600 font-bold text-xl">
-                        <?= strtoupper(substr($socio['nombre'], 0, 1) . substr($socio['apellido_paterno'], 0, 1)) ?>
+                        <?= strtoupper(substr($socio['nombre'] ?? '', 0, 1) . substr($socio['apellido_paterno'] ?? '', 0, 1)) ?>
                     </span>
                 </div>
                 <p class="font-medium"><?= htmlspecialchars($socio['nombre'] . ' ' . $socio['apellido_paterno']) ?></p>

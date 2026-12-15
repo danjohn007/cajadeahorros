@@ -8,18 +8,9 @@ class CNBVController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
-        
+
         // Solo administradores pueden acceder a reportes regulatorios
-        if (!isset($_SESSION['usuario']) || !is_array($_SESSION['usuario'])) {
-            http_response_code(401);
-            die('Sesión inválida');
-        }
-        
-        if (($_SESSION['usuario']['rol'] ?? '') !== 'administrador') {
-            http_response_code(403);
-            die('Acceso denegado');
-        }
+        $this->requireRole(['administrador']);
     }
 
     /**
@@ -28,7 +19,7 @@ class CNBVController extends Controller {
     public function index() {
         $data = [
             'titulo' => 'Reportes Regulatorios CNBV',
-            'usuario' => $_SESSION['usuario'] ?? null
+            'usuario' => $this->getCurrentUser()
         ];
         $this->view('cnbv/index', $data);
     }
@@ -133,7 +124,7 @@ class CNBVController extends Controller {
             $datos_reporte = $this->obtenerDatosSituacionFinanciera($periodo);
 
             // Generar ID del reporte
-            $usuario_id = $_SESSION['usuario_id'] ?? null;
+            $usuario_id = $_SESSION['user_id'] ?? null;
 
             // Insertar registro del reporte
             $stmt = $this->db->prepare("
@@ -207,7 +198,7 @@ class CNBVController extends Controller {
             // Obtener datos para el reporte
             $datos_reporte = $this->obtenerDatosCartera($periodo);
 
-            $usuario_id = $_SESSION['usuario_id'] ?? null;
+            $usuario_id = $_SESSION['user_id'] ?? null;
 
             // Insertar registro del reporte
             $stmt = $this->db->prepare("

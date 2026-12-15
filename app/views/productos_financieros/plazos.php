@@ -11,10 +11,10 @@
         </a>
     </div>
 
-    <?php if (isset($producto)): ?>
+    <?php if (!empty($producto)): ?>
     <div class="bg-white rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold mb-4">Configurar Plazos - <?= htmlspecialchars($producto['nombre']) ?></h2>
-        <form method="POST" action="<?= BASE_URL ?>/productos_financieros/plazos/<?= $producto['id'] ?>" class="space-y-4">
+        <form method="POST" action="<?= BASE_URL ?>/productos-financieros/plazos/<?= $producto['id'] ?>" class="space-y-4">
             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -78,7 +78,7 @@
                     <td class="px-6 py-4 whitespace-nowrap"><?= isset($prod['plazo_maximo']) ? $prod['plazo_maximo'] . ' meses' : '-' ?></td>
                     <td class="px-6 py-4 whitespace-nowrap"><?= htmlspecialchars(ucfirst($prod['periodicidad'] ?? '-')) ?></td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">
-                        <a href="<?= BASE_URL ?>/productos_financieros/plazos/<?= $prod['id'] ?>" class="text-blue-600 hover:text-blue-900">
+                        <a href="<?= BASE_URL ?>/productos-financieros/plazos/<?= $prod['id'] ?>" class="text-blue-600 hover:text-blue-900">
                             <i class="fas fa-edit"></i> Configurar
                         </a>
                     </td>

@@ -104,7 +104,11 @@ if (!function_exists('an_money')) {
 
         /* ===================== PREDICCION DE MOROSIDAD ===================== */
         if ($tipo === 'prediccion_morosidad') {
-            $lista = $r['socios_en_riesgo'] ?? [];
+            // Los analisis guardados antes de la version actual traen "probabilidad" en lugar de "indice_riesgo"
+            $lista = array_map(function ($s) {
+                $s['indice_riesgo'] = $s['indice_riesgo'] ?? $s['probabilidad'] ?? 0;
+                return $s;
+            }, $r['socios_en_riesgo'] ?? []);
             $factores = $r['factores_riesgo'] ?? [];
             $umbral = $r['umbral_riesgo'] ?? null;
             $alto = count(array_filter($lista, fn($s) => $s['indice_riesgo'] >= 0.7));

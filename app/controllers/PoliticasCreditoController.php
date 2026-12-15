@@ -387,7 +387,7 @@ class PoliticasCreditoController extends Controller {
             $stmt->execute([$credito_id, $checklist_item_id]);
             $existe = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            $usuario_id = $_SESSION['usuario_id'] ?? null;
+            $usuario_id = $_SESSION['user_id'] ?? null;
 
             if ($existe) {
                 // Actualizar

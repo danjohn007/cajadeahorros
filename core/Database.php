@@ -37,6 +37,13 @@ class Database {
         return $this->connection;
     }
 
+    /**
+     * Prepara una sentencia PDO (usado por controladores que manejan el statement directamente).
+     */
+    public function prepare($sql) {
+        return $this->connection->prepare($sql);
+    }
+
     public function query($sql, $params = []) {
         $stmt = $this->connection->prepare($sql);
         $stmt->execute($params);
@@ -59,7 +66,11 @@ class Database {
         return $this->connection->lastInsertId();
     }
 
-    public function update($table, $data, $where, $whereParams = []) {
+    public function update($table, $data, $where = [], $whereParams = []) {
+        // Forma abreviada: update('creditos', $id, ['estatus' => 'activo'])
+        if (!is_array($data) && is_array($where)) {
+            [$data, $where] = [$where, ['id' => $data]];
+        }
         $set = [];
         foreach (array_keys($data) as $column) {
             $set[] = "{$column} = :{$column}";

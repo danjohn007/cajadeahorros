@@ -25,7 +25,16 @@ abstract class Controller {
             // Cargar el layout principal
             require APP_PATH . '/views/layouts/main.php';
         } else {
-            throw new Exception("Vista {$view} no encontrada");
+            error_log("Vista {$view} no encontrada");
+            http_response_code(404);
+            $pageTitle = 'Pantalla no disponible';
+            $content = '<div class="max-w-xl mx-auto bg-white rounded-lg shadow-md p-8 text-center">'
+                . '<i class="fas fa-tools text-4xl text-yellow-500 mb-4"></i>'
+                . '<h1 class="text-xl font-semibold text-gray-800 mb-2">Esta pantalla aún no está disponible</h1>'
+                . '<p class="text-gray-600 mb-6">La función que intentas abrir todavía no tiene su pantalla en esta versión del sistema.</p>'
+                . '<a href="' . BASE_URL . '/dashboard" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">'
+                . '<i class="fas fa-home mr-2"></i>Volver al inicio</a></div>';
+            require APP_PATH . '/views/layouts/main.php';
         }
     }
 
@@ -161,6 +170,23 @@ abstract class Controller {
             return array_map([$this, 'sanitize'], $data);
         }
         return htmlspecialchars(trim($data), ENT_QUOTES, 'UTF-8');
+    }
+
+    protected function jsonResponse($data, $statusCode = 200) {
+        $this->json($data, $statusCode);
+    }
+
+    protected function registrarBitacora($usuarioId, $action, $description, $entity = null, $entityId = null) {
+        $this->db->insert('bitacora', [
+            'usuario_id' => $usuarioId ?? ($_SESSION['user_id'] ?? null),
+            'accion' => $action,
+            'descripcion' => $description,
+            'entidad' => $entity,
+            'entidad_id' => $entityId,
+            'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
+            'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+            'fecha' => date('Y-m-d H:i:s')
+        ]);
     }
 
     protected function logAction($action, $description, $entity = null, $entityId = null) {

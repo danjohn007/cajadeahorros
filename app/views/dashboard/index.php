@@ -141,7 +141,7 @@
                 <tbody class="divide-y">
                     <?php foreach ($creditosPendientes as $credito): ?>
                     <tr class="text-sm">
-                        <td class="py-3"><?= htmlspecialchars($credito['nombre_socio']) ?></td>
+                        <td class="py-3"><?= htmlspecialchars($credito['nombre_socio'] ?? '') ?></td>
                         <td class="py-3"><?= htmlspecialchars($credito['tipo_credito']) ?></td>
                         <td class="py-3 font-medium">$<?= number_format($credito['monto_solicitado'], 2) ?></td>
                         <td class="py-3 text-gray-500"><?= date('d/m/Y', strtotime($credito['fecha_solicitud'])) ?></td>
@@ -229,7 +229,7 @@
             <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                 <div class="flex items-center">
                     <div class="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                        <span class="text-blue-600 font-semibold"><?= strtoupper(substr($socio['nombre'], 0, 1) . substr($socio['apellido_paterno'], 0, 1)) ?></span>
+                        <span class="text-blue-600 font-semibold"><?= strtoupper(substr($socio['nombre'] ?? '', 0, 1) . substr($socio['apellido_paterno'] ?? '', 0, 1)) ?></span>
                     </div>
                     <div class="ml-3">
                         <p class="font-medium text-gray-800"><?= htmlspecialchars($socio['nombre'] . ' ' . $socio['apellido_paterno']) ?></p>

@@ -27,7 +27,7 @@ class SolicitudesController extends Controller {
                 LEFT JOIN socios so ON s.socio_id = so.id
                 LEFT JOIN fuerza_ventas fv ON s.promotor_id = fv.id
                 LEFT JOIN productos_financieros pf ON s.producto_financiero_id = pf.id
-                WHERE s.estatus IN ('solicitado', 'revision', 'aprobado', 'rechazado')";
+                WHERE s.estatus IN ('solicitud', 'en_revision', 'autorizado', 'rechazado')";
         
         $params = [];
         if ($estadoFilter) {
@@ -35,7 +35,7 @@ class SolicitudesController extends Controller {
             $params[] = $estadoFilter;
         }
         
-        $sql .= " ORDER BY s.created_at DESC LIMIT 100";
+        $sql .= " ORDER BY s.fecha_solicitud DESC, s.id DESC LIMIT 100";
         
         $solicitudes = $this->db->fetchAll($sql, $params);
         
@@ -64,19 +64,30 @@ class SolicitudesController extends Controller {
                 // Generar número de solicitud
                 $numero_solicitud = 'SOL-' . date('Ymd') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
                 
+                $producto = $this->db->fetch(
+                    "SELECT empresa_id, tasa_interes_min FROM productos_financieros WHERE id = ?",
+                    [$producto_financiero_id]
+                );
+                if (!$producto) {
+                    throw new Exception('Producto financiero no encontrado');
+                }
+                $tipoBase = $this->db->fetch("SELECT id, tasa_interes FROM tipos_credito WHERE id = 1");
+
                 $id = $this->db->insert('creditos', [
+                    'empresa_id' => $producto['empresa_id'],
+                    'tasa_interes' => $tipoBase['tasa_interes'] ?? $producto['tasa_interes_min'],
                     'numero_credito' => $numero_solicitud,
                     'socio_id' => $socio_id,
                     'producto_financiero_id' => $producto_financiero_id,
                     'monto_solicitado' => $monto_solicitado,
                     'plazo_meses' => $plazo_meses,
                     'destino_credito' => $destino_credito,
-                    'estatus' => 'solicitado',
+                    'estatus' => 'solicitud',
                     'fecha_solicitud' => date('Y-m-d'),
                     'tipo_credito_id' => 1
                 ]);
                 
-                $this->logAction(
+                $this->registrarBitacora(
                     $_SESSION['user_id'],
                     'crear_solicitud',
                     "Solicitud de crédito creada: $numero_solicitud",
@@ -117,7 +128,7 @@ class SolicitudesController extends Controller {
             try {
                 // Actualizar datos del solicitante
                 $this->db->update('creditos', $id, [
-                    'estatus' => 'revision',
+                    'estatus' => 'en_revision',
                     'observaciones' => $_POST['observaciones'] ?? ''
                 ]);
                 
@@ -152,7 +163,7 @@ class SolicitudesController extends Controller {
         }
         
         // Validar edad vs plazo
-        $edad = floor((time() - strtotime($solicitud['fecha_nacimiento'])) / (365.25 * 24 * 60 * 60));
+        $edad = floor((time() - strtotime($solicitud['fecha_nacimiento'] ?? 'now')) / (365.25 * 24 * 60 * 60));
         $plazo_maximo_permitido = ($edad >= 69) ? 12 : $solicitud['plazo_meses'];
         
         // Obtener checklist
@@ -185,7 +196,7 @@ class SolicitudesController extends Controller {
         
         // Obtener documentos
         $documentos = $this->db->fetchAll(
-            "SELECT * FROM documentos_credito WHERE credito_id = ? ORDER BY created_at DESC",
+            "SELECT * FROM documentos_credito WHERE credito_id = ? ORDER BY fecha_subida DESC",
             [$id]
         );
         
@@ -213,7 +224,7 @@ class SolicitudesController extends Controller {
                     'promotor_id' => $promotor_id
                 ]);
                 
-                $this->logAction(
+                $this->registrarBitacora(
                     $_SESSION['user_id'],
                     'asignar_promotor',
                     "Promotor asignado a solicitud #$solicitud_id",
@@ -234,7 +245,7 @@ class SolicitudesController extends Controller {
             "SELECT c.*, s.nombre, s.apellido_paterno 
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
-             WHERE c.promotor_id IS NULL AND c.estatus = 'solicitado'"
+             WHERE c.promotor_id IS NULL AND c.estatus = 'solicitud'"
         );
         
         // Listar fuerza de ventas

@@ -53,14 +53,13 @@ if (isset($_SESSION['user_id'])) {
         }
     </script>
     
-    <!-- Chart.js -->
+    <!-- Chart.js (solo en páginas que dibujan gráficas) -->
+    <?php if (strpos($content ?? '', 'Chart') !== false): ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <?php endif; ?>
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <!-- FullCalendar -->
-    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
     
     <style>
         [x-cloak] { display: none !important; }

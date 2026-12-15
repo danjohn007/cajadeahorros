@@ -10,7 +10,7 @@ Con los datos de una caja de ahorros termina en menos de un segundo.
 
 ## Puesta en marcha
 
-1. Aplica `database/update_v2.15.sql` (crea `analytics_resultados`).
+1. Aplica `database/update_v2.15.sql` (crea `analytics_resultados`); si ya corriste `database/produccion_cajasnte40.sql`, ya está.
 2. Prueba a mano, desde la raíz del sitio (terminal de cPanel o SSH):
    ```bash
    php analytics/ejecutar.php            # los cuatro módulos
@@ -19,9 +19,9 @@ Con los datos de una caja de ahorros termina en menos de un segundo.
    Imprime cada reporte publicado y termina con código 1 si algún módulo falló (los demás se publican igual).
 3. Prográmalo en **cPanel > Trabajos de Cron**. Por ejemplo, todas las noches a las 2:00:
    ```
-   0 2 * * *  /usr/local/bin/php /home/USUARIO/public_html/analytics/ejecutar.php >> /home/USUARIO/analytics.log 2>&1
+   0 2 * * *  /usr/local/bin/php /home4/cajasnte40/public_html/sistema/analytics/ejecutar.php >> /home4/cajasnte40/analytics.log 2>&1
    ```
-   - Ajusta la ruta del sitio. Si `/usr/local/bin/php` no existe, usa la que muestre
+   - La ruta de arriba es la de https://cajasnte40.online/sistema (cuenta `cajasnte40` en cPanel); ajústala si cambia. Si `/usr/local/bin/php` no existe, usa la que muestre
      **MultiPHP Manager** (por ejemplo `/opt/cpanel/ea-php82/root/usr/bin/php`).
    - Deja el log fuera de `public_html`.
 

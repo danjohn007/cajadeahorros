@@ -141,7 +141,7 @@
                         <div class="text-sm font-medium text-blue-600">
                             <a href="<?= url('escrow/ver/' . $t['id']) ?>"><?= htmlspecialchars($t['numero_transaccion']) ?></a>
                         </div>
-                        <div class="text-sm text-gray-500"><?= htmlspecialchars(substr($t['titulo'], 0, 30)) ?><?= strlen($t['titulo']) > 30 ? '...' : '' ?></div>
+                        <div class="text-sm text-gray-500"><?= htmlspecialchars(substr($t['titulo'] ?? '', 0, 30)) ?><?= strlen($t['titulo'] ?? '') > 30 ? '...' : '' ?></div>
                         <div class="text-xs text-gray-400"><?= date('d/m/Y', strtotime($t['fecha_creacion'])) ?></div>
                     </td>
                     <td class="px-6 py-4 text-sm text-gray-900">

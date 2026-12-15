@@ -40,6 +40,16 @@ class Router {
             $controller = $this->convertToStudlyCaps($controller) . 'Controller';
             
             $controllerFile = APP_PATH . '/controllers/' . $controller . '.php';
+
+            // Linux distingue mayusculas en nombres de archivo (CNBVController.php vs CnbvController.php)
+            if (!file_exists($controllerFile)) {
+                foreach (glob(APP_PATH . '/controllers/*.php') ?: [] as $candidate) {
+                    if (strcasecmp(basename($candidate), $controller . '.php') === 0) {
+                        $controllerFile = $candidate;
+                        break;
+                    }
+                }
+            }
             
             if (file_exists($controllerFile)) {
                 require_once $controllerFile;
@@ -49,7 +59,21 @@ class Router {
                 $action = $this->convertToCamelCase($action);
                 
                 if (is_callable([$controllerObject, $action])) {
-                    $controllerObject->$action();
+                    // Los parametros de la URL ({id}, etc.) se pasan por nombre a los
+                    // metodos que los declaran: public function ver($id)
+                    $args = [];
+                    foreach ((new ReflectionMethod($controllerObject, $action))->getParameters() as $p) {
+                        if (array_key_exists($p->getName(), $this->params)) {
+                            $args[] = $this->params[$p->getName()];
+                        } elseif (isset($this->params['id']) && $p->getPosition() === 0) {
+                            $args[] = $this->params['id'];
+                        } elseif ($p->isDefaultValueAvailable()) {
+                            $args[] = $p->getDefaultValue();
+                        } else {
+                            $args[] = null;
+                        }
+                    }
+                    $controllerObject->$action(...$args);
                 } else {
                     $this->error404("Método {$action} no encontrado en {$controller}");
                 }

@@ -76,7 +76,7 @@
                 <?php foreach ($clientes as $cliente): ?>
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-3">
-                        <div class="font-medium text-gray-800"><?= htmlspecialchars($cliente['nombre']) ?></div>
+                        <div class="font-medium text-gray-800"><?= htmlspecialchars($cliente['nombre'] ?? '') ?></div>
                         <div class="text-sm text-gray-500"><?= htmlspecialchars($cliente['numero_socio']) ?></div>
                     </td>
                     <td class="px-4 py-3 text-sm">

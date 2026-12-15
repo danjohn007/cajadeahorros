@@ -38,3 +38,6 @@ cache/
 .env
 .env.local
 .env.*.local
+
+# Volcados de la base real (datos personales de socios)
+/*.sql

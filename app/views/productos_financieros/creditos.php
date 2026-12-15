@@ -47,7 +47,7 @@
                         </span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">
-                        <a href="<?= BASE_URL ?>/productos_financieros/editar/<?= $producto['id'] ?>" class="text-blue-600 hover:text-blue-900">
+                        <a href="<?= BASE_URL ?>/productos-financieros/editar/<?= $producto['id'] ?>" class="text-blue-600 hover:text-blue-900">
                             <i class="fas fa-edit"></i> Editar
                         </a>
                     </td>

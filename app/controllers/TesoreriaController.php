@@ -17,7 +17,7 @@ class TesoreriaController extends Controller {
     public function index() {
         $data = [
             'titulo' => 'Tesorería',
-            'usuario' => $_SESSION['usuario'] ?? null
+            'usuario' => $this->getCurrentUser()
         ];
         $this->view('tesoreria/index', $data);
     }
@@ -89,7 +89,7 @@ class TesoreriaController extends Controller {
                 $sql_mensual .= " AND c.empresa_id = ?";
             }
 
-            $sql_mensual .= " GROUP BY DATE_FORMAT(a.fecha_vencimiento, '%Y-%m')
+            $sql_mensual .= " GROUP BY DATE_FORMAT(a.fecha_vencimiento, '%Y-%m'), DATE_FORMAT(a.fecha_vencimiento, '%Y-%m-01')
                              ORDER BY periodo";
 
             $stmt = $this->db->prepare($sql_mensual);
@@ -264,7 +264,7 @@ class TesoreriaController extends Controller {
                 return;
             }
 
-            $usuario_id = $_SESSION['usuario_id'] ?? null;
+            $usuario_id = $_SESSION['user_id'] ?? null;
 
             $stmt = $this->db->prepare("
                 INSERT INTO proyecciones_financieras 

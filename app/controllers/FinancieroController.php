@@ -384,12 +384,11 @@ class FinancieroController extends Controller {
                         ['id' => $existe['id']]
                     );
                 } else {
-                    $this->db->insert('presupuestos', [
-                        'categoria_id' => $categoriaId,
-                        'año' => $anio,
-                        'mes' => $mesPresupuesto,
-                        'monto_presupuestado' => $montoPresupuestado
-                    ]);
+                    // La columna `año` lleva eñe: no puede ser un parametro con nombre de PDO
+                    $this->db->query(
+                        "INSERT INTO presupuestos (categoria_id, `año`, mes, monto_presupuestado) VALUES (?, ?, ?, ?)",
+                        [$categoriaId, $anio, $mesPresupuesto, $montoPresupuestado]
+                    );
                 }
                 
                 $success = 'Presupuesto guardado exitosamente';

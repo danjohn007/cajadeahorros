@@ -98,7 +98,7 @@
                     <td class="px-4 py-3">
                         <div class="font-medium text-gray-800"><?= htmlspecialchars($interaccion['asunto'] ?: 'Sin asunto') ?></div>
                         <div class="text-sm text-gray-500 max-w-xs truncate">
-                            <?= htmlspecialchars(substr($interaccion['descripcion'], 0, 100)) ?>
+                            <?= htmlspecialchars(substr($interaccion['descripcion'] ?? '', 0, 100)) ?>
                         </div>
                     </td>
                     <td class="px-4 py-3 text-sm text-gray-600">

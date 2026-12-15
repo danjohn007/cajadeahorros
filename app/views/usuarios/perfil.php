@@ -34,7 +34,7 @@ $isCliente = ($_SESSION['user_role'] ?? '') === 'cliente';
                          alt="Avatar" class="h-24 w-24 rounded-full object-cover border-4 border-blue-100">
                 <?php else: ?>
                     <div class="h-24 w-24 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-4xl font-bold border-4 border-blue-200">
-                        <?= strtoupper(substr($usuario['nombre'], 0, 1)) ?>
+                        <?= strtoupper(substr($usuario['nombre'] ?? '', 0, 1)) ?>
                     </div>
                 <?php endif; ?>
             </div>
