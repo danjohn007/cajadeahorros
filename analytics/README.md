@@ -47,7 +47,7 @@ Usa las credenciales de `config/config.php` (o las variables de entorno `DB_HOST
 | | `creditos_aprobacion_por_tipo` | Tasa de rechazo y días de resolución |
 | | `creditos_ingresos_mensuales` | Capital, intereses y mora cobrados por mes |
 | | `creditos_cartera_por_tipo` | Saldo vigente, ticket promedio, castigados y liquidados |
-| `cubos` | `cubo_cartera`, `cubo_colocacion`, `cubo_cobranza`, `cubo_ahorro`, `cubo_ahorro_cuentas` | Detalle por mes, tipo de crédito y unidad de trabajo. Es lo que usa el Panel de analítica para filtrar sin consultar al servidor |
+| `cubos` | `cubo_cartera`, `cubo_colocacion`, `cubo_cobranza`, `cubo_ahorro`, `cubo_ahorro_cuentas`, `cubo_cuotas_futuras`, `cubo_puntualidad` | Detalle por mes, tipo de crédito y unidad de trabajo. Es lo que usa el Panel de analítica para filtrar y proyectar sin consultar al servidor |
 | `modelos` | `modelo_comportamiento_pago` | % de cuotas puntuales, atrasadas (1-30 días) y muy atrasadas, por mes y por tipo |
 | | `modelo_prediccion_morosidad` | Índice de riesgo 0-1 por crédito vigente |
 | | `modelo_segmentacion_socios` | Cada socio en un segmento: en mora, nuevo, deudor responsable, ahorrador activo o inactivo |
@@ -61,6 +61,19 @@ activa ese filtro (otro clic lo quita). Cada gráfica tiene "Ver tabla" con los 
 [ApexCharts](https://apexcharts.com/) desde un CDN, igual que el resto de la app carga Tailwind y Chart.js.
 Si el panel avisa que faltan datos, corre `php analytics/ejecutar.php cubos`.
 
+Secciones del panel:
+
+- **Resumen:** indicadores, gráfica principal (colocación, cobranza o ahorro) y morosidad por tipo.
+- **Cartera y mora:** cartera por tipo, morosidad por unidad, cartera por plazo y créditos de mayor riesgo.
+- **Ahorro y socios:** flujo mensual, origen de aportaciones, ahorro por unidad y actividad de las cuentas.
+- **Proyección:** cobranza esperada de los próximos 3, 6 o 12 meses. Toma las cuotas por vencer de los créditos
+  vigentes y las reparte según la puntualidad de pago de los últimos 24 meses (a tiempo, con atraso de hasta 30
+  días, o en riesgo de no cobrarse), calculada sobre el monto de cada cuota. También muestra cómo crecería el
+  saldo vencido si no se recupera nada. Es una estimación basada en el historial, no una garantía; avisa cuando
+  hay pocas cuotas en el historial con los filtros elegidos.
+- **Diagnóstico:** puntualidad de pago por mes, créditos con mayor índice de riesgo de caer en mora (con los
+  factores que lo explican) y segmentación de socios.
+
 El botón **Ejecutar** de Análisis de Datos no recalcula: toma el último resultado publicado y aplica los
 filtros que se resuelven al momento (rango de fechas en comportamiento de pago, umbral en predicción de
 morosidad). Las pantallas muestran la fecha de la última actualización.
@@ -68,8 +81,8 @@ morosidad). Las pantallas muestran la fecha de la última actualización.
 ## Definiciones
 
 - **Cartera vigente:** créditos con estatus `activo` o `formalizado`.
-- **Cuota vencida:** estatus `vencido`, o `pendiente` con fecha de vencimiento pasada. En los reportes de
-  `modelos` también cuenta `parcial` con fecha pasada.
+- **Cuota vencida:** estatus `vencido`, o `pendiente`/`parcial` con fecha de vencimiento pasada. Todos los
+  reportes usan este mismo criterio, así que las cifras de mora coinciden entre pantallas.
 - **Índice de morosidad:** saldo vencido (cuotas) dividido entre saldo de cartera. Es una aproximación: suma
   cuotas vencidas, no el saldo insoluto completo de los créditos en mora.
 - **Puntaje de riesgo (0-100, `mora_top_riesgo`):** 50 puntos por días de mora (tope 90 días), 30 por la

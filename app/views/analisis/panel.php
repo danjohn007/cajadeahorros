@@ -10,7 +10,7 @@ require_once __DIR__ . '/_modelo.php';
 
 $r = fn($clave) => $resultados[$clave] ?? [];
 $hayDatos = !empty($resultados);
-$cubosNecesarios = ['cubo_cartera', 'cubo_colocacion', 'cubo_cobranza', 'cubo_ahorro', 'cubo_ahorro_cuentas'];
+$cubosNecesarios = ['cubo_cartera', 'cubo_colocacion', 'cubo_cobranza', 'cubo_ahorro', 'cubo_ahorro_cuentas', 'cubo_cuotas_futuras', 'cubo_puntualidad'];
 $faltanCubos = array_filter($cubosNecesarios, fn($k) => !isset($resultados[$k]));
 
 $datosJs = [
@@ -21,6 +21,11 @@ $datosJs = [
     'ahorro' => $r('cubo_ahorro'),
     'cuentas' => $r('cubo_ahorro_cuentas'),
     'riesgo' => $r('mora_top_riesgo'),
+    'futuras' => $r('cubo_cuotas_futuras'),
+    'puntualidad' => $r('cubo_puntualidad'),
+    'prediccion' => $r('modelo_prediccion_morosidad')['socios_en_riesgo'] ?? [],
+    'factores' => $r('modelo_prediccion_morosidad')['factores_riesgo'] ?? (object)[],
+    'segmentos' => $r('modelo_segmentacion_socios')['clusters'] ?? [],
     'nombres' => (object)$nombres,
 ];
 ?>
@@ -154,6 +159,7 @@ $datosJs = [
     <button type="button" class="vz-tab" role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
     <button type="button" class="vz-tab" role="tab" data-tab="cartera" aria-selected="false">Cartera y mora</button>
     <button type="button" class="vz-tab" role="tab" data-tab="ahorro" aria-selected="false">Ahorro y socios</button>
+    <button type="button" class="vz-tab" role="tab" data-tab="proyeccion" aria-selected="false">Proyección</button>
     <button type="button" class="vz-tab" role="tab" data-tab="diagnostico" aria-selected="false">Diagnóstico</button>
 </div>
 
@@ -202,7 +208,7 @@ $datosJs = [
 
 <!-- ===== CARTERA Y MORA ===== -->
 <div data-panel="cartera" class="space-y-5 hidden">
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
         <div class="vz-card p-5">
             <h3 class="font-semibold text-gray-900">Cartera por tipo de crédito</h3>
             <p class="text-xs text-gray-500 mt-0.5 mb-2">Saldo vigente</p>
@@ -216,6 +222,12 @@ $datosJs = [
             <div id="chMoraUnidad" role="img" aria-label="Morosidad por unidad de trabajo"></div>
             <div id="chMoraUnidad-vacio" class="vz-vacio hidden">No hay cartera vigente con estos filtros.</div>
             <details class="vz-det"><summary>Ver tabla</summary><div id="tb-unidad" class="overflow-x-auto"></div></details>
+        </div>
+        <div class="vz-card p-5">
+            <h3 class="font-semibold text-gray-900">Cartera por plazo</h3>
+            <p class="text-xs text-gray-500 mt-0.5 mb-3">Saldo vigente según el plazo del crédito</p>
+            <div id="chPlazo" role="img" aria-label="Cartera por plazo"></div>
+            <div id="chPlazo-vacio" class="vz-vacio hidden">No hay cartera vigente con estos filtros.</div>
         </div>
     </div>
     <div class="vz-card p-5">
@@ -295,32 +307,79 @@ $datosJs = [
     <?php endif; ?>
 </div>
 
-<!-- ===== DIAGNOSTICO (los 4 análisis) ===== -->
-<div data-panel="diagnostico" class="space-y-6 hidden">
-    <?php
-    $modelos = [
-        'analisis_cartera' => ['Estado de la cartera', 'fa-chart-pie'],
-        'comportamiento_pago' => ['Comportamiento de pago', 'fa-calendar-check'],
-        'prediccion_morosidad' => ['Créditos con riesgo de mora', 'fa-triangle-exclamation'],
-        'segmentacion_socios' => ['Segmentación de socios', 'fa-layer-group'],
-    ];
-    $alguno = false;
-    foreach ($modelos as $tipoM => [$tituloM, $icoM]):
-        $datosM = $r('modelo_' . $tipoM);
-        if (!$datosM) continue;
-        $alguno = true; ?>
-    <div class="vz-card p-6">
-        <div class="flex items-center justify-between mb-4">
-            <h3 class="font-semibold text-gray-900"><i class="fas <?= $icoM ?> text-blue-500 mr-2"></i><?= $tituloM ?></h3>
+<!-- ===== PROYECCION ===== -->
+<div data-panel="proyeccion" class="space-y-5 hidden">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-gray-600 max-w-3xl">Cuánto de lo programado se espera cobrar, según cómo se pagaron las cuotas en los últimos 24 meses. Respeta los filtros de tipo de crédito y unidad de trabajo; el periodo no aplica.</p>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-gray-500">Horizonte</span>
+            <div class="vz-seg" id="vz-horizonte" role="group" aria-label="Horizonte de la proyección">
+                <button type="button" data-h="3" aria-pressed="false">3 meses</button>
+                <button type="button" data-h="6" aria-pressed="false">6 meses</button>
+                <button type="button" data-h="12" aria-pressed="true">12 meses</button>
+            </div>
         </div>
-        <?php analisis_modelo($tipoM, $datosM, 'dg' . $tipoM, $nombres); ?>
     </div>
-    <?php endforeach; ?>
-    <?php if (!$alguno): ?>
-    <div class="vz-card p-6 text-sm text-gray-600">
-        Aún no se han publicado los análisis de diagnóstico. Ejecuta <code>php analytics/ejecutar.php modelos</code>.
+    <p id="pr-aviso" class="hidden text-sm bg-yellow-50 text-yellow-900 rounded-lg px-4 py-3"></p>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="vz-card p-5">
+            <p class="text-xs text-gray-500">Programado por cobrar</p>
+            <p id="pr1-v" class="text-2xl font-semibold text-gray-900 tracking-tight mt-1">—</p>
+            <p id="pr1-s" class="text-xs text-gray-500 mt-1"></p>
+        </div>
+        <div class="vz-card p-5">
+            <p class="text-xs text-gray-500">Se espera cobrar</p>
+            <p id="pr2-v" class="text-2xl font-semibold text-gray-900 tracking-tight mt-1">—</p>
+            <p id="pr2-s" class="text-xs text-gray-500 mt-1"></p>
+        </div>
+        <div class="vz-card p-5">
+            <p class="text-xs text-gray-500">En riesgo de no cobrarse</p>
+            <p id="pr3-v" class="text-2xl font-semibold text-gray-900 tracking-tight mt-1">—</p>
+            <p id="pr3-s" class="text-xs text-gray-500 mt-1"></p>
+        </div>
     </div>
-    <?php endif; ?>
+    <div class="vz-card p-5">
+        <h3 class="font-semibold text-gray-900">¿Cuánto de lo programado entrará, y cuándo?</h3>
+        <p id="pr-sub" class="text-xs text-gray-500 mt-0.5 mb-3"></p>
+        <div id="chProy" role="img" aria-label="Cobranza esperada por mes"></div>
+        <div id="chProy-vacio" class="vz-vacio hidden">No hay cuotas por vencer con estos filtros.</div>
+        <details class="vz-det"><summary>Ver tabla</summary><div id="tb-proy" class="overflow-x-auto"></div></details>
+    </div>
+    <div class="vz-card p-5">
+        <h3 class="font-semibold text-gray-900">¿Cómo crecería el saldo vencido si no se recupera nada?</h3>
+        <p id="pr-sub2" class="text-xs text-gray-500 mt-0.5 mb-3"></p>
+        <div id="chProyMora" role="img" aria-label="Saldo vencido acumulado esperado"></div>
+        <div id="chProyMora-vacio" class="vz-vacio hidden">No hay cuotas por vencer con estos filtros.</div>
+    </div>
+    <p class="text-xs text-gray-500">Es una estimación: supone que las cuotas por vencer se pagarán con la misma puntualidad que las de los últimos 24 meses, calculada sobre el monto de cada cuota. No es una garantía ni considera cambios en la cobranza.</p>
+</div>
+
+<!-- ===== DIAGNOSTICO ===== -->
+<div data-panel="diagnostico" class="space-y-5 hidden">
+    <div class="vz-card p-5">
+        <h3 class="font-semibold text-gray-900">¿Se están pagando a tiempo las cuotas?</h3>
+        <p id="dg-sub" class="text-xs text-gray-500 mt-0.5 mb-4"></p>
+        <div class="grid grid-cols-3 gap-4 mb-4">
+            <div><p class="text-xs text-gray-500">A tiempo</p><p id="dg-p" class="text-2xl font-semibold tracking-tight vz-num">—</p></div>
+            <div><p class="text-xs text-gray-500">Con atraso de 1 a 30 días</p><p id="dg-a" class="text-2xl font-semibold tracking-tight vz-num">—</p></div>
+            <div><p class="text-xs text-gray-500">Con más de 30 días o sin pagar</p><p id="dg-m" class="text-2xl font-semibold tracking-tight vz-num">—</p></div>
+        </div>
+        <div id="chPagos" role="img" aria-label="Puntualidad de pago por mes"></div>
+        <div id="chPagos-vacio" class="vz-vacio hidden">No hay cuotas exigibles en este periodo con estos filtros.</div>
+    </div>
+    <div class="vz-card p-5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h3 class="font-semibold text-gray-900">¿Qué créditos pueden caer en mora?</h3>
+            <p id="dg-riesgo-n" class="text-xs text-gray-500"></p>
+        </div>
+        <p id="dg-riesgo-s" class="text-xs text-gray-500 mt-0.5 mb-2"></p>
+        <div id="ls-indice"></div>
+    </div>
+    <div class="vz-card p-5">
+        <h3 class="font-semibold text-gray-900">¿Cómo se reparten los socios?</h3>
+        <p class="text-xs text-gray-500 mt-0.5 mb-3">Cada socio cae en un solo grupo. Incluye a todos los socios; no cambia con los filtros.</p>
+        <div id="ls-segmentos"></div>
+    </div>
 </div>
 
 <div id="vz-sin-lib" class="hidden vz-card p-6 text-sm text-red-700">No se pudo cargar la librería de gráficas (ApexCharts). Revisa la conexión a internet.</div>
@@ -377,7 +436,7 @@ $datosJs = [
     }
 
     /* ------------------------------------------------------------------ estado y filtros */
-    const S = { periodo: 12, tipo: '', unidad: '', metrica: 'colocacion', tab: 'resumen' };
+    const S = { periodo: 12, tipo: '', unidad: '', metrica: 'colocacion', tab: 'resumen', horizonte: 12 };
     const TIPOS = uniq([].concat(D.cartera, D.colocacion, D.cobranza, D.riesgo).map(r => r.tipo_credito).filter(Boolean)).sort();
     const UNIDADES = uniq([].concat(D.cartera, D.colocacion, D.cobranza, D.ahorro, D.cuentas, D.riesgo).map(r => r.unidad_trabajo).filter(Boolean)).sort();
     const colorTipo = t => PALETA[TIPOS.indexOf(t)] || OTRO;
@@ -817,6 +876,153 @@ $datosJs = [
         else dona('chActividad', ACT.map(a => a[1]), va, ACT.map(a => a[2]), () => nf.format(ctas) + ' cuentas', v => nf.format(v) + ' cuentas', null, '', i => pct(va[i] / ctas * 100));
     }
 
+
+    /* ------------------------------------------------------------------ plazo (cartera) */
+    function plazos() {
+        const g = new Map();
+        f(D.cartera).forEach(r => g.set(+r.plazo_meses, (g.get(+r.plazo_meses) || 0) + (+r.cartera || 0)));
+        const l = [...g].filter(([, v]) => v > 0).sort((a, b) => a[0] - b[0]);
+        dibujar('chPlazo', 'col', base({
+            chart: { type: 'bar', height: 260 },
+            series: [{ name: 'Saldo vigente', data: l.map(x => x[1]) }], colors: [PALETA[0]],
+            plotOptions: { bar: { borderRadius: 4, borderRadiusApplication: 'end', columnWidth: '56%', dataLabels: { position: 'top' } } },
+            dataLabels: { enabled: true, formatter: compact, offsetY: -20, style: { fontSize: '12px', fontWeight: 500, colors: [INK] } },
+            xaxis: { categories: l.map(x => x[0] + ' meses'), labels: { style: { fontSize: '12px', colors: INK2 } } },
+            yaxis: { show: false }, grid: { show: false, padding: { top: 20 } },
+            tooltip: { custom: ({ dataPointIndex: i }) => tip(l[i][0] + ' meses', [{ color: PALETA[0], valor: money(l[i][1]), nombre: 'Saldo vigente' }]) },
+        }), l.length > 0);
+    }
+
+    /* ------------------------------------------------------------------ proyección */
+    const PAGO = { puntual: PALETA[0], atrasado: PALETA[2], muy: PALETA[1] };
+
+    // Proporción del monto de las cuotas de los últimos 24 meses que se pagó a tiempo, con atraso o no se pagó en 30 días.
+    function tasasHistoricas() {
+        const desde = cur - 23;
+        let rows = f(D.puntualidad).filter(r => mesIdx(r.mes) >= desde), global = false;
+        if (!rows.length) { rows = D.puntualidad.filter(r => mesIdx(r.mes) >= desde); global = true; }
+        const m = sum(rows, 'monto');
+        return { global, n: sum(rows, 'cuotas'), tiene: m > 0,
+                 p: m ? sum(rows, 'monto_puntual') / m : 0, a: m ? sum(rows, 'monto_atrasado') / m : 0, m: m ? sum(rows, 'monto_muy_atrasado') / m : 0 };
+    }
+
+    function proyeccion() {
+        const H = S.horizonte, meses = rango(cur, cur + H - 1), t = tasasHistoricas();
+        const prog = porMes(f(D.futuras), ['monto', 'cuotas'], meses);
+        const total = sum(prog, 'monto'), cuotas = sum(prog, 'cuotas');
+        const aviso = $('pr-aviso'); aviso.classList.add('hidden');
+        const sinDatos = !t.tiene || total <= 0;
+
+        if (!t.tiene) {
+            aviso.textContent = 'Todavía no hay historial de cuotas vencidas en los últimos 24 meses para estimar la puntualidad de pago.'; aviso.classList.remove('hidden');
+        } else if (t.global) {
+            aviso.textContent = 'Con estos filtros no hay historial de pagos; la estimación usa el comportamiento de toda la caja.'; aviso.classList.remove('hidden');
+        } else if (t.n < 30) {
+            aviso.textContent = 'Hay pocas cuotas en el historial con estos filtros (' + nf.format(t.n) + '): la estimación puede no ser representativa.'; aviso.classList.remove('hidden');
+        }
+
+        fijar('pr1-v', money(total));
+        fijar('pr1-s', nf.format(cuotas) + ' cuotas por vencer en los próximos ' + H + ' meses');
+        if (!t.tiene) {
+            ['pr2-v', 'pr3-v'].forEach(id => fijar(id, '—')); ['pr2-s', 'pr3-s'].forEach(id => fijar(id, ''));
+        } else {
+            fijar('pr2-v', money(total * (t.p + t.a)));
+            fijar('pr2-s', pct(t.p * 100) + ' a tiempo + ' + pct(t.a * 100) + ' con atraso de hasta 30 días');
+            fijar('pr3-v', money(total * t.m));
+            fijar('pr3-s', pct(t.m * 100) + ' de lo programado, según ' + nf.format(t.n) + ' cuotas del historial');
+        }
+        fijar('pr-sub', 'Monto de las cuotas por vencer, repartido según la puntualidad histórica · ' + etqFiltros());
+
+        const serie = prog.map(x => ({ mes: x.mes, prog: x.monto, p: x.monto * t.p, a: x.monto * t.a, m: x.monto * t.m }));
+        const nombres = ['Entra a tiempo', 'Entra con atraso', 'En riesgo'], claves = ['p', 'a', 'm'], colores = [PAGO.puntual, PAGO.atrasado, PAGO.muy];
+        dibujar('chProy', 'proy', base({
+            chart: { type: 'bar', height: 340, stacked: true },
+            series: nombres.map((n, i) => ({ name: n, data: serie.map(x => Math.round(x[claves[i]])) })), colors: colores,
+            plotOptions: { bar: { borderRadius: 3, borderRadiusApplication: 'end', columnWidth: H <= 3 ? '30%' : (H <= 6 ? '48%' : '62%') } },
+            stroke: { width: 2, colors: ['#ffffff'] },
+            legend: { show: true, position: 'top', horizontalAlign: 'left' },
+            xaxis: { categories: meses.map(mesCorto), labels: { rotate: 0, style: { fontSize: '12px', colors: INK2 } } },
+            yaxis: { labels: { formatter: compact, style: { fontSize: '12px', colors: INK2 } } },
+            tooltip: { shared: true, intersect: false, custom: ({ dataPointIndex: i }) => tip(mesCorto(serie[i].mes),
+                nombres.map((n, k) => ({ color: colores[k], valor: money(serie[i][claves[k]]), nombre: n })).concat([{ color: AXIS, valor: money(serie[i].prog), nombre: 'Programado' }])) },
+        }), !sinDatos);
+        tabla('tb-proy', [{ k: 'mes', t: 'Mes', f: mesCorto }, { k: 'prog', t: 'Programado', f: money }, { k: 'p', t: 'A tiempo', f: money }, { k: 'a', t: 'Con atraso', f: money }, { k: 'm', t: 'En riesgo', f: money }], serie);
+
+        // Saldo vencido acumulado si no se recupera nada de lo ya vencido
+        const baseV = sum(f(D.cartera), 'saldo_vencido');
+        let acum = baseV;
+        const pts = [{ n: 'Hoy', v: baseV, d: 0 }].concat(serie.map(x => { acum += x.m; return { n: mesCorto(x.mes), v: acum, d: x.m }; }));
+        fijar('pr-sub2', 'Parte de los ' + money(baseV) + ' vencidos hoy y suma cada mes lo que históricamente no se cobra en 30 días. Es el escenario sin acciones de cobranza.');
+        dibujar('chProyMora', 'proy-mora', base({
+            chart: { type: 'area', height: 260 },
+            series: [{ name: 'Saldo vencido', data: pts.map(x => Math.round(x.v)) }], colors: [PAGO.muy],
+            stroke: { width: 2, curve: 'straight' }, markers: { size: 4, strokeColors: '#ffffff', strokeWidth: 2 },
+            fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.25, opacityTo: 0.02, stops: [0, 100] } },
+            xaxis: { categories: pts.map(x => x.n), labels: { rotate: 0, style: { fontSize: '12px', colors: INK2 } } },
+            yaxis: { min: 0, labels: { formatter: compact, style: { fontSize: '12px', colors: INK2 } } },
+            tooltip: { shared: true, intersect: false, custom: ({ dataPointIndex: i }) => tip(pts[i].n,
+                [{ color: PAGO.muy, valor: money(pts[i].v), nombre: 'Saldo vencido' }].concat(i ? [{ color: AXIS, valor: '+' + money(pts[i].d), nombre: 'Este mes' }] : [])) },
+        }), !sinDatos);
+    }
+
+    /* ------------------------------------------------------------------ diagnóstico */
+    function diagnostico() {
+        const rows = f(D.puntualidad), meses = ventana(D.puntualidad);
+        const s = meses.map(m => ({ mes: m, cuotas: 0, n_puntual: 0, n_atrasado: 0, n_muy_atrasado: 0 })), ix = new Map(s.map(o => [o.mes, o]));
+        rows.forEach(r => { const o = ix.get(r.mes); if (o) ['cuotas', 'n_puntual', 'n_atrasado', 'n_muy_atrasado'].forEach(k => { o[k] += +r[k] || 0; }); });
+        const c = sum(s, 'cuotas'), p = v => c ? pct(v / c * 100) : '—';
+        fijar('dg-p', p(sum(s, 'n_puntual'))); fijar('dg-a', p(sum(s, 'n_atrasado'))); fijar('dg-m', p(sum(s, 'n_muy_atrasado')));
+        fijar('dg-sub', nf.format(c) + ' cuotas exigibles · ' + etqFiltros() + ' · ' + etqPeriodo());
+        const nombres = ['A tiempo', 'Atraso de 1 a 30 días', 'Más de 30 días o sin pagar'], campos = ['n_puntual', 'n_atrasado', 'n_muy_atrasado'], colores = [PAGO.puntual, PAGO.atrasado, PAGO.muy];
+        dibujar('chPagos', 'pagos', base({
+            chart: { type: 'bar', height: 300, stacked: true },
+            series: nombres.map((n, i) => ({ name: n, data: s.map(x => x.cuotas ? Math.round(x[campos[i]] / x.cuotas * 1000) / 10 : 0) })), colors: colores,
+            plotOptions: { bar: { borderRadius: 3, borderRadiusApplication: 'end', columnWidth: s.length <= 3 ? '14%' : (s.length <= 8 ? '38%' : '62%') } },
+            stroke: { width: 2, colors: ['#ffffff'] },
+            legend: { show: true, position: 'top', horizontalAlign: 'left' },
+            xaxis: { categories: meses.map(mesCorto), tickAmount: meses.length > 14 ? 12 : undefined, labels: { rotate: 0, hideOverlappingLabels: true, style: { fontSize: '12px', colors: INK2 } } },
+            yaxis: { min: 0, max: 100, tickAmount: 4, labels: { formatter: v => v + '%', style: { fontSize: '12px', colors: INK2 } } },
+            tooltip: { shared: true, intersect: false, custom: ({ dataPointIndex: i }) => tip(mesCorto(s[i].mes), s[i].cuotas
+                ? nombres.map((n, k) => ({ color: colores[k], valor: pct(s[i][campos[k]] / s[i].cuotas * 100) + ' (' + s[i][campos[k]] + ')', nombre: n }))
+                : [{ color: AXIS, valor: '0', nombre: 'Sin cuotas exigibles' }]) },
+        }), c > 0);
+
+        // Riesgo de mora por crédito
+        const lista = f(D.prediccion), alto = lista.filter(r => r.indice_riesgo >= 0.7).length, medio = lista.filter(r => r.indice_riesgo >= 0.4 && r.indice_riesgo < 0.7).length;
+        const trunc = D.prediccion.length >= 100 ? '+' : '';
+        fijar('dg-riesgo-n', alto + trunc + ' con riesgo alto · ' + medio + trunc + ' con riesgo medio');
+        const w = D.factores || {};
+        fijar('dg-riesgo-s', 'Índice de 0 a 100%: ' + Math.round((w.dias_mora_actual || 0) * 100) + '% por días de mora actual, ' + Math.round((w.historial_atrasos || 0) * 100)
+            + '% por pagos pasados con atraso y ' + Math.round((w.carga_cuota_salario || 0) * 100) + '% por carga cuota/salario. Se muestran los 100 créditos de mayor riesgo.');
+        const el = $('ls-indice'); el.replaceChildren();
+        if (!lista.length) el.append(h('p', 'text-sm text-gray-500 py-6', 'Ningún crédito vigente con estos filtros.'));
+        lista.slice(0, 10).forEach(r => {
+            const v = Math.round(r.indice_riesgo * 100), nv = nivelRiesgo(v), nom = D.nombres[r.numero_socio] || r.numero_socio;
+            const barra = h('div', 'h-1.5 rounded-full bg-gray-100'), rel = h('div', 'h-1.5 rounded-full'); rel.style.width = v + '%'; rel.style.background = nv.color; barra.append(rel);
+            const sw = h('span', 'inline-block w-2.5 h-2.5 rounded-sm mr-1.5 align-middle'); sw.style.background = colorTipo(r.tipo_credito);
+            el.append(h('div', 'flex flex-wrap items-center gap-x-6 gap-y-2 py-3 border-t border-gray-100 first:border-t-0', [
+                h('div', 'flex-1 min-w-[190px]', [h('p', 'text-sm font-medium text-gray-900', nom), h('p', 'text-xs text-gray-500 mt-0.5', [sw, r.tipo_credito + ' · ' + r.numero_credito])]),
+                h('div', 'w-36', [h('div', 'flex justify-between text-xs mb-1', [h('span', 'font-medium ' + nv.cls, [h('i', 'fas ' + nv.icono + ' mr-1'), nv.txt]), h('span', 'text-gray-700 vz-num', v + '%')]), barra]),
+                h('div', 'text-xs text-gray-500 w-44', [h('p', null, 'Mora actual: ' + nf.format(r.dias_mora_actual) + ' días'), h('p', null, 'Pagos con atraso: ' + pct(r.historial_atrasos * 100)),
+                    h('p', null, 'Cuota/salario: ' + (r.carga_cuota_salario === null ? '—' : pct(r.carga_cuota_salario * 100)))]),
+                h('div', 'text-right w-28', [h('p', 'text-xs text-gray-500', 'Saldo del crédito'), h('p', 'text-sm font-semibold vz-num', r.monto_en_riesgo === null ? '—' : money(+r.monto_en_riesgo))]),
+            ]));
+        });
+
+        // Segmentos de socios
+        const seg = $('ls-segmentos'); seg.replaceChildren();
+        const tot = D.segmentos.reduce((a, x) => a + x['tamaño'], 0), max = Math.max(1, ...D.segmentos.map(x => x['tamaño']));
+        if (!D.segmentos.length) seg.append(h('p', 'text-sm text-gray-500 py-4', 'Todavía no hay segmentación publicada. Ejecuta php analytics/ejecutar.php modelos.'));
+        D.segmentos.forEach(x => {
+            const barra = h('div', 'h-2 rounded-full bg-gray-100'), rel = h('div', 'h-2 rounded-full'); rel.style.width = (x['tamaño'] / max * 100) + '%'; rel.style.background = PALETA[0]; barra.append(rel);
+            seg.append(h('div', 'flex flex-wrap items-center gap-x-6 gap-y-1 py-3 border-t border-gray-100 first:border-t-0', [
+                h('div', 'flex-1 min-w-[220px]', [h('p', 'text-sm font-medium text-gray-900', x.nombre), h('p', 'text-xs text-gray-500 mt-0.5', x.caracteristicas)]),
+                h('div', 'w-48', [h('div', 'flex justify-between text-xs mb-1', [h('span', 'text-gray-700 vz-num', nf.format(x['tamaño']) + ' socios'), h('span', 'text-gray-500 vz-num', tot ? pct(x['tamaño'] / tot * 100) : '')]), barra]),
+                h('div', 'text-right w-32', [h('p', 'text-xs text-gray-500', 'Ahorro promedio'), h('p', 'text-sm font-medium vz-num', x.saldo_promedio === null ? '—' : money(+x.saldo_promedio))]),
+            ]));
+        });
+    }
+
     /* ------------------------------------------------------------------ control general */
     function llenarSelect(sel, valores, todos) {
         sel.replaceChildren(h('option', null, todos), ...valores.map(v => { const o = h('option', null, v); o.value = v; return o; }));
@@ -824,6 +1030,7 @@ $datosJs = [
     }
     function sincronizar() {
         $('vz-periodo').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === S.periodo)));
+        $('vz-horizonte').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.h === S.horizonte)));
         $('vz-metrica').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === S.metrica)));
         ['tipo', 'unidad'].forEach(d => { const s = $('vz-' + d); s.value = S[d]; s.classList.toggle('vz-activo', !!S[d]); });
         $('vz-limpiar').classList.toggle('hidden', !S.tipo && !S.unidad);
@@ -834,8 +1041,10 @@ $datosJs = [
         kpis();
         insights();
         if (S.tab === 'resumen') { principal(); moraTipo(); rangos(); listaRiesgo('ls-corta', 5); }
-        if (S.tab === 'cartera') { carteraTipo(); moraUnidad(); listaRiesgo('ls-larga', 15); }
+        if (S.tab === 'cartera') { carteraTipo(); moraUnidad(); plazos(); listaRiesgo('ls-larga', 15); }
         if (S.tab === 'ahorro') { ahorro(); }
+        if (S.tab === 'proyeccion') { proyeccion(); }
+        if (S.tab === 'diagnostico') { diagnostico(); }
     }
 
     function irA(tab) {
@@ -850,6 +1059,7 @@ $datosJs = [
     llenarSelect($('vz-unidad'), UNIDADES, 'Todas');
     $('vz-periodo').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.periodo = +b.dataset.p; render(); } });
     $('vz-metrica').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.metrica = b.dataset.m; render(); } });
+    $('vz-horizonte').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.horizonte = +b.dataset.h; render(); } });
     $('vz-tipo').addEventListener('change', e => { S.tipo = e.target.value; render(); });
     $('vz-unidad').addEventListener('change', e => { S.unidad = e.target.value; render(); });
     $('vz-limpiar').addEventListener('click', () => { S.tipo = ''; S.unidad = ''; render(); });

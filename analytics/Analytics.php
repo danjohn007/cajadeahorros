@@ -135,7 +135,7 @@ class Analytics
     // MORA Y RIESGO DE CARTERA
     // =====================================================================
 
-    /** Cuotas vencidas de créditos vigentes, con días de mora y saldo pendiente de cada una. */
+    /** Cuotas vencidas de créditos vigentes (incluye las parciales ya vencidas), con días de mora y saldo pendiente. */
     private function sqlVencidas()
     {
         return "SELECT a.credito_id,
@@ -143,7 +143,7 @@ class Analytics
                        DATEDIFF('{$this->hoy}', a.fecha_vencimiento) AS dias_mora
                 FROM amortizacion a
                 JOIN creditos c ON c.id = a.credito_id
-                WHERE " . $this->vigente() . ' AND ' . $this->cuotaVencida(['pendiente']);
+                WHERE " . $this->vigente() . ' AND ' . $this->cuotaVencida(['pendiente', 'parcial']);
     }
 
     private function mora()
@@ -408,13 +408,14 @@ class Analytics
         // Cartera vigente y mora por rango de antigüedad
         $filas = $this->filas("
             SELECT COALESCE(t.nombre, 'Sin tipo') AS tipo_credito, COALESCE(u.nombre, 'Sin unidad') AS unidad_trabajo,
+                   b.plazo_meses,
                    COUNT(*) AS creditos_vigentes,
                    ROUND(SUM(b.saldo_actual), 2) AS cartera,
                    SUM(b.sv > 0) AS creditos_en_mora,
                    ROUND(SUM(b.sv), 2) AS saldo_vencido,
                    ROUND(SUM(b.r1), 2) AS saldo_1_30, ROUND(SUM(b.r2), 2) AS saldo_31_60,
                    ROUND(SUM(b.r3), 2) AS saldo_61_90, ROUND(SUM(b.r4), 2) AS saldo_90_mas
-            FROM (SELECT c.saldo_actual, c.socio_id, c.tipo_credito_id,
+            FROM (SELECT c.saldo_actual, c.socio_id, c.tipo_credito_id, c.plazo_meses,
                          COALESCE(v.sv, 0) AS sv, COALESCE(v.r1, 0) AS r1, COALESCE(v.r2, 0) AS r2,
                          COALESCE(v.r3, 0) AS r3, COALESCE(v.r4, 0) AS r4
                   FROM creditos c
@@ -428,9 +429,9 @@ class Analytics
             LEFT JOIN tipos_credito t ON t.id = b.tipo_credito_id
             LEFT JOIN socios s ON s.id = b.socio_id
             LEFT JOIN unidades_trabajo u ON u.id = s.unidad_trabajo_id
-            GROUP BY 1, 2
-            ORDER BY 1, 2");
-        $this->publicarTabla('cubo_cartera', $this->tipar($filas, ['creditos_vigentes', 'creditos_en_mora'], [
+            GROUP BY 1, 2, 3
+            ORDER BY 1, 2, 3");
+        $this->publicarTabla('cubo_cartera', $this->tipar($filas, ['plazo_meses', 'creditos_vigentes', 'creditos_en_mora'], [
             'cartera' => 2, 'saldo_vencido' => 2, 'saldo_1_30' => 2, 'saldo_31_60' => 2, 'saldo_61_90' => 2, 'saldo_90_mas' => 2,
         ]));
 
@@ -475,6 +476,39 @@ class Analytics
             ORDER BY 1, 2, 3, 4");
         $this->publicarTabla('cubo_ahorro', $this->tipar($filas, ['movimientos'], ['monto' => 2]));
 
+        // Cuotas por vencer de créditos vigentes: base de la proyección de cobranza
+        $filas = $this->filas("
+            SELECT DATE_FORMAT(a.fecha_vencimiento, '%Y-%m') AS mes, $tu,
+                   COUNT(*) AS cuotas,
+                   ROUND(SUM(a.monto_total - COALESCE(a.monto_pagado, 0)), 2) AS monto
+            FROM amortizacion a
+            JOIN creditos c ON c.id = a.credito_id $tipoUnidad
+            WHERE " . $this->vigente() . " AND a.estatus IN ('pendiente', 'parcial', 'vencido')
+              AND a.fecha_vencimiento >= '{$this->hoy}'
+            GROUP BY 1, 2, 3
+            ORDER BY 1, 2, 3");
+        $this->publicarTabla('cubo_cuotas_futuras', $this->tipar($filas, ['cuotas'], ['monto' => 2]));
+
+        // Puntualidad histórica de las cuotas ya exigibles: puntual, atrasada (1-30 días) o muy atrasada
+        $filas = $this->filas("
+            SELECT q.mes, COALESCE(t.nombre, 'Sin tipo') AS tipo_credito, COALESCE(u.nombre, 'Sin unidad') AS unidad_trabajo,
+                   COUNT(*) AS cuotas,
+                   SUM(q.clase = 'puntual') AS n_puntual, SUM(q.clase = 'atrasado') AS n_atrasado,
+                   SUM(q.clase = 'muy_atrasado') AS n_muy_atrasado,
+                   ROUND(SUM(q.monto), 2) AS monto,
+                   ROUND(SUM(CASE WHEN q.clase = 'puntual' THEN q.monto ELSE 0 END), 2) AS monto_puntual,
+                   ROUND(SUM(CASE WHEN q.clase = 'atrasado' THEN q.monto ELSE 0 END), 2) AS monto_atrasado,
+                   ROUND(SUM(CASE WHEN q.clase = 'muy_atrasado' THEN q.monto ELSE 0 END), 2) AS monto_muy_atrasado
+            FROM (" . $this->cuotasExigibles() . ") q
+            LEFT JOIN tipos_credito t ON t.id = q.tipo_credito_id
+            LEFT JOIN socios s ON s.id = q.socio_id
+            LEFT JOIN unidades_trabajo u ON u.id = s.unidad_trabajo_id
+            GROUP BY 1, 2, 3
+            ORDER BY 1, 2, 3");
+        $this->publicarTabla('cubo_puntualidad', $this->tipar($filas, ['cuotas', 'n_puntual', 'n_atrasado', 'n_muy_atrasado'], [
+            'monto' => 2, 'monto_puntual' => 2, 'monto_atrasado' => 2, 'monto_muy_atrasado' => 2,
+        ]));
+
         // Cuentas de ahorro: saldo y actividad por unidad
         $filas = $this->filas("
             SELECT COALESCE(un.nombre, 'Sin unidad') AS unidad_trabajo, e.actividad,
@@ -513,7 +547,7 @@ class Analytics
         $lim = self::LIMITE_ATRASADO;
         return "SELECT x.*,
                        CASE WHEN x.dias <= 0 THEN 'puntual' WHEN x.dias <= $lim THEN 'atrasado' ELSE 'muy_atrasado' END AS clase
-                FROM (SELECT a.credito_id, c.tipo_credito_id, a.estatus,
+                FROM (SELECT a.credito_id, c.tipo_credito_id, c.socio_id, a.estatus, a.monto_total AS monto,
                              DATE_FORMAT(a.fecha_vencimiento, '%Y-%m') AS mes,
                              DATEDIFF(IF(a.estatus = 'pagado', COALESCE(a.fecha_pago, a.fecha_vencimiento), DATE('$hoy')),
                                       a.fecha_vencimiento) AS dias
@@ -589,6 +623,7 @@ class Analytics
     {
         $filas = $this->filas("
             SELECT s.numero_socio, c.numero_credito, c.saldo_actual, c.monto_cuota, s.salario_mensual,
+                   COALESCE(t.nombre, 'Sin tipo') AS tipo_credito, COALESCE(u.nombre, 'Sin unidad') AS unidad_trabajo,
                    COALESCE(h.historial_atrasos, 0) AS historial_atrasos,
                    COALESCE(h.dias_mora_actual, 0) AS dias_mora_actual
             FROM creditos c
@@ -598,6 +633,8 @@ class Analytics
                        FROM (" . $this->cuotasExigibles() . ") q
                        GROUP BY q.credito_id) h ON h.credito_id = c.id
             LEFT JOIN socios s ON s.id = c.socio_id
+            LEFT JOIN tipos_credito t ON t.id = c.tipo_credito_id
+            LEFT JOIN unidades_trabajo u ON u.id = s.unidad_trabajo_id
             WHERE " . $this->vigente());
 
         $w = self::PESOS_RIESGO;
@@ -614,6 +651,8 @@ class Analytics
             $riesgo[] = [
                 'numero_socio' => $f['numero_socio'],
                 'numero_credito' => $f['numero_credito'],
+                'tipo_credito' => $f['tipo_credito'],
+                'unidad_trabajo' => $f['unidad_trabajo'],
                 'indice_riesgo' => round($indice, 3),
                 'monto_en_riesgo' => $this->f($f['saldo_actual']),
                 'dias_mora_actual' => $dias,
