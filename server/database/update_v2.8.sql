@@ -1,0 +1,21 @@
+-- Actualización v2.8
+-- Ajustes de acceso para usuarios con rol 'socios'
+--
+-- Cambios aplicados en capa PHP (sin modificaciones de esquema):
+--
+-- 1. /reportes: Los usuarios con rol 'socios' ya no ven los apartados
+--    "Reportes Disponibles" ni "Exportar Datos".
+--    Archivo: app/views/reportes/index.php
+--
+-- 2. /creditos: Los usuarios con rol 'socios' solo ven sus propios
+--    créditos activos (estatus 'activo' o 'formalizado').
+--    Archivo: app/controllers/CreditosController.php
+--
+-- 3. /dashboard: Los usuarios con rol 'socios' ya no ven los apartados
+--    "Socios Recientes" ni "Acciones Rápidas".
+--    Archivos: app/controllers/DashboardController.php,
+--              app/views/dashboard/index.php
+--
+-- No se requieren cambios de esquema en MySQL 5.7.
+-- La columna 'rol' en la tabla 'usuarios' ya existe y es utilizada
+-- por la lógica de control de acceso.

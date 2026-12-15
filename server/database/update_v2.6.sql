@@ -1,0 +1,32 @@
+-- Actualización v2.6: Exportaciones adicionales y restricción de acceso por roles
+-- Sistema de Gestión Integral de Caja de Ahorros
+--
+-- Nota: Los nuevos roles departamentales (presidencia, tesoreria, contabilidad,
+-- socios, ahorro, creditos, nomina, cobranza, auditoria) fueron incorporados en
+-- la actualización v2.3. No se requieren cambios en el esquema de la tabla usuarios.
+--
+-- Esta actualización documenta los cambios de control de acceso realizados a nivel
+-- de la capa de aplicación (PHP):
+--
+-- 1. Módulo /reportes – Exportar Datos
+--    Se añadieron tres nuevos botones y rutas de exportación:
+--    - Exportar Transacciones (movimientos_ahorro):
+--      acceso: administrador, tesoreria, contabilidad, auditoria, programador
+--    - Exportar Pagos (pagos_credito):
+--      acceso: administrador, tesoreria, contabilidad, creditos, cobranza, auditoria, programador
+--    - Exportar Usuarios (usuarios):
+--      acceso: administrador, programador
+--
+-- 2. Controladores actualizados para incluir los nuevos roles:
+--    - AuditoriaController: se añadió el rol 'auditoria' y 'programador'
+--    - NominaController   : se añadió el rol 'nomina'
+--    - AhorroController   : se añadió el rol 'tesoreria'
+--    - CreditosController : se añadió el rol 'creditos'
+--    - ImportarController : se añadió el rol 'nomina' para los métodos de importación
+--
+-- 3. Navegación lateral (sidebar) actualizada:
+--    - Tesorería: ahora visible para administrador, tesoreria, operativo, programador
+--    - Importaciones: ahora visible también para el rol 'nomina'
+--
+-- No se requiere ejecutar sentencias DDL/DML adicionales en esta versión.
+SELECT 'update_v2.6 aplicado correctamente' AS resultado;

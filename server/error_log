@@ -1,0 +1,135 @@
+[04-Feb-2026 18:20:28 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'caja_digital.productos_financieros' doesn't exist in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT pf.*, e....')
+#1 /home2/caja/public_html/demo/core/Database.php(51): Database->query('SELECT pf.*, e....', Array)
+#2 /home2/caja/public_html/demo/app/controllers/ProductosFinancierosController.php(93): Database->fetchAll('SELECT pf.*, e....')
+#3 /home2/caja/public_html/demo/core/Router.php(52): ProductosFinancierosController->creditos()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('productos-finan...')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[04-Feb-2026 18:20:32 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'caja_digital.empresas_grupo' doesn't exist in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT * FROM e...')
+#1 /home2/caja/public_html/demo/core/Database.php(51): Database->query('SELECT * FROM e...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/EntidadesController.php(83): Database->fetchAll('SELECT * FROM e...')
+#3 /home2/caja/public_html/demo/core/Router.php(52): EntidadesController->empresas()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('entidades/empre...')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[04-Feb-2026 18:21:15 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'caja_digital.productos_financieros' doesn't exist in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT pf.*, e....')
+#1 /home2/caja/public_html/demo/core/Database.php(51): Database->query('SELECT pf.*, e....', Array)
+#2 /home2/caja/public_html/demo/app/controllers/ProductosFinancierosController.php(93): Database->fetchAll('SELECT pf.*, e....')
+#3 /home2/caja/public_html/demo/core/Router.php(52): ProductosFinancierosController->creditos()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('productos-finan...')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[04-Feb-2026 18:21:18 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'caja_digital.productos_financieros' doesn't exist in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT pf.id, p...')
+#1 /home2/caja/public_html/demo/core/Database.php(51): Database->query('SELECT pf.id, p...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/ProductosFinancierosController.php(164): Database->fetchAll('SELECT pf.id, p...')
+#3 /home2/caja/public_html/demo/core/Router.php(52): ProductosFinancierosController->tasas()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('productos-finan...')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[04-Feb-2026 18:21:29 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'caja_digital.productos_financieros' doesn't exist in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT id, nomb...')
+#1 /home2/caja/public_html/demo/core/Database.php(51): Database->query('SELECT id, nomb...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SolicitudesController.php(96): Database->fetchAll('SELECT id, nomb...')
+#3 /home2/caja/public_html/demo/core/Router.php(52): SolicitudesController->recepcion()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('solicitudes/rec...')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[23-Sep-2026 12:19:18 America/Mexico_City] PHP Fatal error:  Uncaught Error: Call to undefined method Database::prepare() in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php:337
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Router.php(52): TesoreriaController->obtenerResumenCartera()
+#1 /home2/caja/public_html/demo/index.php(33): Router->dispatch('tesoreria/resum...')
+#2 {main}
+  thrown in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php on line 337
+[23-Sep-2026 12:19:21 America/Mexico_City] PHP Fatal error:  Uncaught Error: Call to undefined method Database::prepare() in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php:337
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Router.php(52): TesoreriaController->obtenerResumenCartera()
+#1 /home2/caja/public_html/demo/index.php(33): Router->dispatch('tesoreria/resum...')
+#2 {main}
+  thrown in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php on line 337
+[23-Sep-2026 12:19:24 America/Mexico_City] PHP Fatal error:  Uncaught Error: Call to undefined method Database::prepare() in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php:337
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Router.php(52): TesoreriaController->obtenerResumenCartera()
+#1 /home2/caja/public_html/demo/index.php(33): Router->dispatch('tesoreria/resum...')
+#2 {main}
+  thrown in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php on line 337
+[26-Nov-2026 12:29:55 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 's.dependencia' in 'where clause' in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT COUNT(*)...')
+#1 /home2/caja/public_html/demo/core/Database.php(47): Database->query('SELECT COUNT(*)...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SociosController.php(49): Database->fetch('SELECT COUNT(*)...', Array)
+#3 /home2/caja/public_html/demo/core/Router.php(52): SociosController->index()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('socios')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[26-Nov-2026 12:30:58 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 's.dependencia' in 'where clause' in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT COUNT(*)...')
+#1 /home2/caja/public_html/demo/core/Database.php(47): Database->query('SELECT COUNT(*)...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SociosController.php(49): Database->fetch('SELECT COUNT(*)...', Array)
+#3 /home2/caja/public_html/demo/core/Router.php(52): SociosController->index()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('socios')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[26-Nov-2026 12:31:10 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 's.dependencia' in 'where clause' in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT COUNT(*)...')
+#1 /home2/caja/public_html/demo/core/Database.php(47): Database->query('SELECT COUNT(*)...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SociosController.php(49): Database->fetch('SELECT COUNT(*)...', Array)
+#3 /home2/caja/public_html/demo/core/Router.php(52): SociosController->index()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('socios')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[26-Nov-2026 12:37:00 America/Mexico_City] PHP Fatal error:  Uncaught Error: Call to undefined method Database::prepare() in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php:337
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Router.php(52): TesoreriaController->obtenerResumenCartera()
+#1 /home2/caja/public_html/demo/index.php(33): Router->dispatch('tesoreria/resum...')
+#2 {main}
+  thrown in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php on line 337
+[26-Nov-2026 12:37:03 America/Mexico_City] PHP Fatal error:  Uncaught Error: Call to undefined method Database::prepare() in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php:337
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Router.php(52): TesoreriaController->obtenerResumenCartera()
+#1 /home2/caja/public_html/demo/index.php(33): Router->dispatch('tesoreria/resum...')
+#2 {main}
+  thrown in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php on line 337
+[26-Nov-2026 12:37:07 America/Mexico_City] PHP Fatal error:  Uncaught Error: Call to undefined method Database::prepare() in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php:337
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Router.php(52): TesoreriaController->obtenerResumenCartera()
+#1 /home2/caja/public_html/demo/index.php(33): Router->dispatch('tesoreria/resum...')
+#2 {main}
+  thrown in /home2/caja/public_html/demo/app/controllers/TesoreriaController.php on line 337
+[27-Nov-2026 09:09:33 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 's.dependencia' in 'where clause' in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT COUNT(*)...')
+#1 /home2/caja/public_html/demo/core/Database.php(47): Database->query('SELECT COUNT(*)...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SociosController.php(49): Database->fetch('SELECT COUNT(*)...', Array)
+#3 /home2/caja/public_html/demo/core/Router.php(52): SociosController->index()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('socios')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[27-Nov-2026 09:10:52 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 's.dependencia' in 'where clause' in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT COUNT(*)...')
+#1 /home2/caja/public_html/demo/core/Database.php(47): Database->query('SELECT COUNT(*)...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SociosController.php(49): Database->fetch('SELECT COUNT(*)...', Array)
+#3 /home2/caja/public_html/demo/core/Router.php(52): SociosController->index()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('socios')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
+[27-Nov-2026 09:59:28 America/Mexico_City] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 's.dependencia' in 'where clause' in /home2/caja/public_html/demo/core/Database.php:41
+Stack trace:
+#0 /home2/caja/public_html/demo/core/Database.php(41): PDO->prepare('SELECT COUNT(*)...')
+#1 /home2/caja/public_html/demo/core/Database.php(47): Database->query('SELECT COUNT(*)...', Array)
+#2 /home2/caja/public_html/demo/app/controllers/SociosController.php(49): Database->fetch('SELECT COUNT(*)...', Array)
+#3 /home2/caja/public_html/demo/core/Router.php(52): SociosController->index()
+#4 /home2/caja/public_html/demo/index.php(33): Router->dispatch('socios')
+#5 {main}
+  thrown in /home2/caja/public_html/demo/core/Database.php on line 41
