@@ -115,7 +115,7 @@ class SolicitudesController extends Controller {
     }
 
     /**
-     * Captura y verificación de datos del solicitante
+     * Captura de datos del solicitante
      */
     public function captura($id) {
         $solicitud = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$id]);
@@ -124,29 +124,179 @@ class SolicitudesController extends Controller {
             $this->redirect('/solicitudes');
             return;
         }
-        
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            try {
-                // Actualizar datos del solicitante
-                $this->db->update('creditos', $id, [
-                    'estatus' => 'en_revision',
-                    'observaciones' => $_POST['observaciones'] ?? ''
-                ]);
-                
-                $this->setFlash('success', 'Datos capturados correctamente');
-                $this->redirect('/solicitudes');
-            } catch (Exception $e) {
-                $this->setFlash('error', 'Error al capturar datos');
-            }
+        if (!in_array($solicitud['estatus'], ['solicitud', 'en_revision'])) {
+            $this->setFlash('error', 'Solo se capturan datos de solicitudes en trámite');
+            $this->redirect('/solicitudes');
+            return;
         }
         
         $socio = $this->db->fetch("SELECT * FROM socios WHERE id = ?", [$solicitud['socio_id']]);
+        $secciones = $this->camposCaptura();
+        $campos = array_merge(...array_values($secciones));
+        
+        // La tabla la crea database/update_v2.16.sql
+        $hayTabla = true;
+        $guardado = [];
+        try {
+            $fila = $this->db->fetch("SELECT datos FROM solicitudes_captura WHERE credito_id = ?", [$id]);
+            $guardado = $fila ? (json_decode($fila['datos'], true) ?: []) : [];
+        } catch (Exception $e) {
+            $hayTabla = false;
+        }
+        
+        // Los campos con columna en socios se leen de ahí; los demás, de la captura guardada
+        $valores = [];
+        foreach ($campos as $nombre => $campo) {
+            $valores[$nombre] = !empty($campo['socio']) ? ($socio[$nombre] ?? '') : ($guardado[$nombre] ?? '');
+        }
+        $observaciones = $solicitud['observaciones'] ?? '';
+        $errors = [];
+        if (!$hayTabla) {
+            $errors[] = 'Falta ejecutar database/update_v2.16.sql en la base de datos; la captura no se puede guardar todavía.';
+        }
+        
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
+            
+            foreach ($campos as $nombre => $campo) {
+                $valores[$nombre] = trim((string)($_POST[$nombre] ?? ''));
+            }
+            foreach (['curp', 'rfc'] as $nombre) {
+                $valores[$nombre] = strtoupper($valores[$nombre]);
+            }
+            $observaciones = trim((string)($_POST['observaciones'] ?? ''));
+            $errors = array_merge($errors, $this->validarCaptura($valores, $campos));
+            
+            if (!$errors) {
+                try {
+                    $this->db->beginTransaction();
+                    
+                    // Un campo vacío no borra lo que ya tenía el socio
+                    $delSocio = [];
+                    $resto = [];
+                    foreach ($campos as $nombre => $campo) {
+                        if ($valores[$nombre] === '') continue;
+                        if (!empty($campo['socio'])) {
+                            $delSocio[$nombre] = $valores[$nombre];
+                        } else {
+                            $resto[$nombre] = $valores[$nombre];
+                        }
+                    }
+                    if ($delSocio) {
+                        $this->db->update('socios', $solicitud['socio_id'], $delSocio);
+                    }
+                    
+                    $this->db->delete('solicitudes_captura', 'credito_id = :id', ['id' => $id]);
+                    $this->db->insert('solicitudes_captura', [
+                        'credito_id' => $id,
+                        'datos' => json_encode($resto, JSON_UNESCAPED_UNICODE),
+                        'usuario_id' => $_SESSION['user_id'],
+                        'actualizado_en' => date('Y-m-d H:i:s')
+                    ]);
+                    
+                    $this->db->update('creditos', $id, [
+                        'estatus' => 'en_revision',
+                        'observaciones' => $observaciones
+                    ]);
+                    
+                    $this->db->commit();
+                    $this->logAction('CAPTURA_SOLICITUD', "Captura de datos de la solicitud {$id}", 'creditos', $id);
+                    $this->setFlash('success', 'Datos capturados correctamente');
+                    $this->redirect('/solicitudes');
+                } catch (Exception $e) {
+                    $this->db->rollBack();
+                    error_log('Captura de solicitud: ' . $e->getMessage());
+                    $errors[] = 'No se pudieron guardar los datos';
+                }
+            }
+        }
         
         $this->view('solicitudes/captura', [
             'pageTitle' => 'Captura de Datos',
             'solicitud' => $solicitud,
-            'socio' => $socio
+            'socio' => $socio,
+            'secciones' => $secciones,
+            'valores' => $valores,
+            'observaciones' => $observaciones,
+            'errors' => $errors
         ]);
+    }
+    
+    /** Campos de la captura: nombre => [etiqueta, tipo, opciones, 'socio' => es columna de socios] */
+    private function camposCaptura() {
+        $lista = function (array $valores) { return array_combine($valores, $valores); };
+        $estados = ['Aguascalientes', 'Baja California', 'Baja California Sur', 'Campeche', 'Chiapas', 'Chihuahua',
+            'Ciudad de México', 'Coahuila', 'Colima', 'Durango', 'Estado de México', 'Guanajuato', 'Guerrero', 'Hidalgo',
+            'Jalisco', 'Michoacán', 'Morelos', 'Nayarit', 'Nuevo León', 'Oaxaca', 'Puebla', 'Querétaro', 'Quintana Roo',
+            'San Luis Potosí', 'Sinaloa', 'Sonora', 'Tabasco', 'Tamaulipas', 'Tlaxcala', 'Veracruz', 'Yucatán', 'Zacatecas'];
+        $s = ['socio' => true];
+        
+        return [
+            'Información personal' => [
+                'fecha_nacimiento' => ['Fecha de nacimiento', 'date'] + $s,
+                'genero' => ['Género', 'select', ['M' => 'Masculino', 'F' => 'Femenino', 'O' => 'Otro']] + $s,
+                'estado_civil' => ['Estado civil', 'select', ['soltero' => 'Soltero', 'casado' => 'Casado',
+                    'divorciado' => 'Divorciado', 'viudo' => 'Viudo', 'union_libre' => 'Unión libre']] + $s,
+                'curp' => ['CURP', 'text'] + $s,
+                'rfc' => ['RFC', 'text'] + $s,
+                'clave_elector' => ['Clave de elector (INE)', 'text'],
+                'nacionalidad' => ['Nacionalidad', 'select', $lista(['Mexicana', 'Extranjera'])],
+                'email' => ['Correo electrónico', 'email'] + $s,
+                'telefono' => ['Teléfono', 'tel'] + $s,
+                'celular' => ['Celular', 'tel'] + $s,
+            ],
+            'Domicilio' => [
+                'direccion' => ['Calle y número', 'text'] + $s,
+                'colonia' => ['Colonia', 'text'] + $s,
+                'municipio' => ['Ciudad o municipio', 'text'] + $s,
+                'estado_domicilio' => ['Estado', 'select', $lista($estados)] + $s,
+                'codigo_postal' => ['Código postal', 'text'] + $s,
+                'tipo_vivienda' => ['Tipo de vivienda', 'select', $lista(['Propia', 'Rentada', 'Familiar'])],
+                'anios_domicilio' => ['Años en el domicilio', 'number'],
+                'renta_mensual' => ['Renta mensual', 'number'],
+            ],
+            'Información financiera' => [
+                'salario_mensual' => ['Ingresos mensuales', 'number'] + $s,
+                'ingresos_adicionales' => ['Ingresos adicionales', 'number'],
+                'gastos_mensuales' => ['Gastos mensuales', 'number'],
+                'fuente_ingresos' => ['Fuente principal de ingresos', 'select', $lista(['Empleado', 'Independiente', 'Negocio propio', 'Pensión'])],
+                'banco' => ['Banco', 'text'],
+                'numero_cuenta' => ['Número de cuenta', 'text'],
+                'clabe' => ['CLABE interbancaria', 'text'],
+                'limite_credito' => ['Límite total de crédito', 'number'],
+                'deuda_actual' => ['Deuda actual', 'number'],
+                'tarjetas_credito' => ['Número de tarjetas de crédito', 'number'],
+            ],
+            'Información laboral' => [
+                'empresa' => ['Empresa o dependencia', 'text'],
+                'puesto' => ['Puesto', 'text'] + $s,
+                'fecha_ingreso_trabajo' => ['Fecha de ingreso', 'date'] + $s,
+                'tipo_empleo' => ['Tipo de empleo', 'select', $lista(['Tiempo completo', 'Tiempo parcial', 'Por contrato'])],
+                'telefono_empresa' => ['Teléfono de la empresa', 'tel'],
+                'supervisor' => ['Nombre del supervisor', 'text'],
+                'direccion_empresa' => ['Dirección de la empresa', 'textarea'],
+            ],
+        ];
+    }
+    
+    /** Solo valida lo que se capturó; ningún campo es obligatorio */
+    private function validarCaptura(array $v, array $campos) {
+        $errors = [];
+        foreach ($campos as $nombre => $campo) {
+            if ($v[$nombre] === '') continue;
+            if ($campo[1] === 'number' && (!is_numeric($v[$nombre]) || $v[$nombre] < 0)) {
+                $errors[] = "{$campo[0]}: debe ser un número positivo";
+            }
+            if ($campo[1] === 'date' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v[$nombre])) {
+                $errors[] = "{$campo[0]}: fecha no válida";
+            }
+        }
+        if ($v['curp'] !== '' && strlen($v['curp']) !== 18) $errors[] = 'El CURP debe tener 18 caracteres';
+        if ($v['rfc'] !== '' && !in_array(strlen($v['rfc']), [12, 13])) $errors[] = 'El RFC debe tener 12 o 13 caracteres';
+        if ($v['email'] !== '' && !filter_var($v['email'], FILTER_VALIDATE_EMAIL)) $errors[] = 'El correo electrónico no es válido';
+        if ($v['codigo_postal'] !== '' && !preg_match('/^\d{5}$/', $v['codigo_postal'])) $errors[] = 'El código postal debe tener 5 dígitos';
+        if ($v['clabe'] !== '' && !preg_match('/^\d{18}$/', $v['clabe'])) $errors[] = 'La CLABE debe tener 18 dígitos';
+        return $errors;
     }
 
     /**

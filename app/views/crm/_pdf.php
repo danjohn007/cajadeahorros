@@ -22,7 +22,7 @@ $pdf->indicadores([
     'Clientes VIP' => $hayMetricas ? $n($stats['vip']) : $sinMetricas,
 ]);
 if (!$hayMetricas) {
-    $pdf->parrafo('Las métricas por cliente (actividad, LTV, riesgo y VIP) todavía no se han calculado: la tabla metricas_crm está vacía.', 9, '#92400e');
+    $pdf->parrafo('Las métricas por cliente (actividad, LTV, riesgo y VIP) todavía no se han calculado. Use «Actualizar métricas» en el Informe CRM; requiere socios con aportaciones o pagos.', 9, '#92400e');
 }
 
 $pdf->seccion('Ahorro y cartera');

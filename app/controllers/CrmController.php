@@ -397,19 +397,13 @@ class CrmController extends Controller {
                     $success = 'Segmento eliminado exitosamente';
                 }
             } elseif ($action === 'actualizar_clientes') {
-                // Actualizar métricas CRM para todos los socios activos
-                $socios = $this->db->fetchAll("SELECT id FROM socios WHERE estatus = 'activo'");
-                $actualizados = 0;
-                foreach ($socios as $socio) {
-                    try {
-                        $this->db->execute("CALL sp_actualizar_metricas_crm(:id)", ['id' => $socio['id']]);
-                        $actualizados++;
-                    } catch (Exception $e) {
-                        // Log error but continue
-                        error_log("Error actualizando métricas para socio {$socio['id']}: " . $e->getMessage());
-                    }
+                try {
+                    $actualizados = $this->calcularMetricas();
+                    $success = "Métricas calculadas para {$actualizados} socios activos con movimientos";
+                } catch (Exception $e) {
+                    error_log('Métricas CRM: ' . $e->getMessage());
+                    $errors[] = 'No se pudieron calcular las métricas';
                 }
-                $success = "Métricas CRM actualizadas para {$actualizados} de " . count($socios) . ' clientes';
             }
         }
         
@@ -603,6 +597,44 @@ class CrmController extends Controller {
             'socios' => $socios,
             'errors' => $errors
         ]);
+    }
+    
+    /**
+     * Recalcula metricas_crm en una sola consulta. Entran los socios activos con al menos
+     * una aportación o un pago: sin historial no hay base para medir riesgo.
+     */
+    private function calcularMetricas() {
+        $this->db->beginTransaction();
+        try {
+            $this->db->query("DELETE FROM metricas_crm");
+            $this->db->query(
+                "INSERT INTO metricas_crm (socio_id, ltv, frecuencia_transacciones, promedio_transaccion,
+                        ultima_transaccion, dias_sin_actividad, nivel_riesgo, es_vip)
+                 SELECT t.socio_id, SUM(t.monto), COUNT(*), AVG(t.monto), DATE(MAX(t.fecha)),
+                        DATEDIFF(CURDATE(), MAX(t.fecha)),
+                        CASE WHEN DATEDIFF(CURDATE(), MAX(t.fecha)) > 90 THEN 'alto'
+                             WHEN DATEDIFF(CURDATE(), MAX(t.fecha)) > 30 THEN 'medio'
+                             ELSE 'bajo' END,
+                        CASE WHEN SUM(t.monto) > 100000 THEN 1 ELSE 0 END
+                 FROM (
+                        SELECT ca.socio_id, ma.monto, ma.fecha FROM movimientos_ahorro ma
+                        JOIN cuentas_ahorro ca ON ma.cuenta_id = ca.id
+                        WHERE ma.tipo = 'aportacion'
+                        UNION ALL
+                        SELECT c.socio_id, pc.monto, pc.fecha_pago FROM pagos_credito pc
+                        JOIN creditos c ON pc.credito_id = c.id
+                 ) t
+                 JOIN socios s ON s.id = t.socio_id AND s.estatus = 'activo'
+                 GROUP BY t.socio_id"
+            );
+            $total = (int)$this->db->fetch("SELECT COUNT(*) as t FROM metricas_crm")['t'];
+            $this->db->commit();
+        } catch (Exception $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        $this->logAction('ACTUALIZAR_METRICAS_CRM', "Métricas CRM calculadas para {$total} socios", 'socios', null);
+        return $total;
     }
     
     private function getStats() {

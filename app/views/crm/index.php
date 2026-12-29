@@ -14,6 +14,15 @@
         <a href="<?= BASE_URL ?>/crm/customerjourney" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
             <i class="fas fa-route mr-2"></i>Customer Journey
         </a>
+        <?php if ($_SESSION['user_role'] === 'administrador'): ?>
+        <form method="POST" action="<?= BASE_URL ?>/crm/segmentos">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="actualizar_clientes">
+            <button type="submit" class="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700">
+                <i class="fas fa-sync-alt mr-2"></i>Actualizar métricas
+            </button>
+        </form>
+        <?php endif; ?>
         <a href="<?= BASE_URL ?>/crm/pdf" download class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
             <i class="fas fa-file-pdf mr-2"></i>Descargar PDF
         </a>

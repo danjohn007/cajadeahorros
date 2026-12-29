@@ -14,7 +14,7 @@
         <div>
             <p class="text-sm text-blue-800">
                 <strong>Acerca de PySpark:</strong> Este módulo puede integrarse con una API externa de PySpark para análisis avanzados.
-                Si no configuras una API, el sistema funcionará en modo simulación con datos de ejemplo.
+                Sin una API externa, el sistema usa los reportes reales que publica analytics/ejecutar.php.
             </p>
         </div>
     </div>
@@ -64,7 +64,7 @@
                                placeholder="http://localhost:5000"
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <p class="text-xs text-gray-500 mt-1">
-                            URL base de la API de PySpark. Dejar en http://localhost:5000 para usar modo simulación.
+                            URL base de la API de PySpark. Dejar en http://localhost:5000 para usar los reportes de analytics/ejecutar.php.
                         </p>
                     </div>
                     
@@ -79,7 +79,7 @@
                                placeholder="Token de autenticación Bearer"
                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
                         <p class="text-xs text-gray-500 mt-1">
-                            Token Bearer para autenticar las peticiones a la API de PySpark (opcional en modo simulación).
+                            Token Bearer para autenticar las peticiones a la API de PySpark (solo si usa una API externa).
                         </p>
                     </div>
                 </div>
@@ -115,7 +115,7 @@
         <i class="fas fa-book mr-2"></i> Documentación
     </h3>
     <div class="text-sm text-yellow-700 space-y-2">
-        <p><strong>Modo Simulación:</strong> Si la URL es http://localhost:5000 o la API no está disponible, el sistema generará resultados simulados para demostración.</p>
+        <p><strong>Sin API externa:</strong> si la URL es http://localhost:5000, los resultados salen de la tabla analytics_resultados, que llena analytics/ejecutar.php (a mano o con un cron).</p>
         <p><strong>Requisitos de la API:</strong> La API debe tener un endpoint POST /analizar que acepte JSON con los parámetros del análisis.</p>
         <p><strong>Formato de Respuesta:</strong> La API debe devolver JSON con la estructura: <code>{"success": true, "data": {...}}</code></p>
         <p><strong>Timeout:</strong> Las peticiones tienen un timeout de 120 segundos para permitir análisis complejos.</p>
