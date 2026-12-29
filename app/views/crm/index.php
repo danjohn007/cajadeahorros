@@ -14,9 +14,9 @@
         <a href="<?= BASE_URL ?>/crm/customerjourney" class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700">
             <i class="fas fa-route mr-2"></i>Customer Journey
         </a>
-        <button onclick="window.print()" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
-            <i class="fas fa-print mr-2"></i>Imprimir
-        </button>
+        <a href="<?= BASE_URL ?>/crm/pdf" download class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">
+            <i class="fas fa-file-pdf mr-2"></i>Descargar PDF
+        </a>
     </div>
 </div>
 

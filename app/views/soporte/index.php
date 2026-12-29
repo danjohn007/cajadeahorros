@@ -193,7 +193,7 @@ $mensajeHorario = $config['chatbot_mensaje_horario'] ?: '';
                         <i :class="openFaq === 4 ? 'fa-chevron-up' : 'fa-chevron-down'" class="fas text-gray-400"></i>
                     </button>
                     <div x-show="openFaq === 4" x-collapse class="px-6 pb-4 text-gray-600">
-                        Puedes realizar pagos desde tu portal de cliente, utilizando PayPal o acudiendo directamente a nuestras oficinas. También aceptamos pagos por nómina.
+                        Puedes realizar pagos desde tu portal de cliente, <?= PAGOS_EN_LINEA ? 'utilizando PayPal o ' : '' ?>acudiendo directamente a nuestras oficinas. También aceptamos pagos por nómina.
                     </div>
                 </div>
             </div>

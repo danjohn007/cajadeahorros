@@ -6,7 +6,7 @@
 <div class="container mx-auto px-4 py-6">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Productos Financieros</h1>
-        <a href="<?= BASE_URL ?>/productos-financieros/creditos" class="bg-primary-800 hover:bg-primary-700 text-white px-4 py-2 rounded">
+        <a href="<?= BASE_URL ?>/productos-financieros/nuevo" class="bg-primary-800 hover:bg-primary-700 text-white px-4 py-2 rounded">
             <i class="fas fa-plus mr-2"></i>Nuevo Producto
         </a>
     </div>
@@ -156,6 +156,9 @@
                         </span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <a href="<?= BASE_URL ?>/productos-financieros/editar/<?= $producto['id'] ?>" class="text-gray-600 hover:text-gray-900 mr-3" title="Editar" aria-label="Editar">
+                            <i class="fas fa-edit"></i>
+                        </a>
                         <a href="<?= BASE_URL ?>/productos-financieros/tasas/<?= $producto['id'] ?>" class="text-blue-600 hover:text-blue-900 mr-3" title="Tasas">
                             <i class="fas fa-percent"></i>
                         </a>

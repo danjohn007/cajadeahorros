@@ -372,7 +372,7 @@ class ConfiguracionesController extends Controller {
             if ($errno === 0) {
                 return "No se pudo conectar al servidor SMTP '{$host}:{$port}'. Verifique que el servidor y puerto sean correctos y que el firewall permita la conexión.";
             }
-            return "No se pudo conectar al servidor SMTP: {$errstr} (Error {$errno})";
+            return "No se pudo conectar a {$host}:{$port}: {$errstr} (Error {$errno}). Revise que el servidor SMTP sea el de su proveedor de correo; en hosting con cPanel suele ser mail.sudominio.com con el puerto 465 (SSL).";
         }
         
         // Set socket timeout

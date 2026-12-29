@@ -84,7 +84,7 @@
                         <a href="<?= BASE_URL ?>/cobranza/convenios/<?= $compromiso['id'] ?>" class="text-blue-600 hover:text-blue-900 mr-3">
                             <i class="fas fa-eye"></i> Ver
                         </a>
-                        <a href="<?= BASE_URL ?>/cobranza/contactar/<?= $compromiso['credito_id'] ?>" class="text-green-600 hover:text-green-900">
+                        <a href="<?= BASE_URL ?>/creditos/ver/<?= $compromiso['credito_id'] ?>" class="text-green-600 hover:text-green-900">
                             <i class="fas fa-phone"></i> Contactar
                         </a>
                     </td>

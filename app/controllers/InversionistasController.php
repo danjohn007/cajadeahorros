@@ -112,11 +112,10 @@ class InversionistasController extends Controller {
             if (empty($errors)) {
                 try {
                     // Generate unique investor number
-                    $lastInv = $this->db->fetch("SELECT numero_inversionista FROM inversionistas ORDER BY id DESC LIMIT 1");
-                    $nextNum = 1;
-                    if ($lastInv && preg_match('/INV-(\d+)/', $lastInv['numero_inversionista'], $matches)) {
-                        $nextNum = (int)$matches[1] + 1;
-                    }
+                    $maxInv = $this->db->fetch(
+                        "SELECT MAX(CAST(SUBSTRING(numero_inversionista, 5) AS UNSIGNED)) AS max_num
+             FROM inversionistas WHERE numero_inversionista REGEXP '^INV-[0-9]+$'");
+                    $nextNum = (int)($maxInv['max_num'] ?? 0) + 1;
                     $numeroInversionista = 'INV-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
                     
                     $inversionistaId = $this->db->insert('inversionistas', [
@@ -287,6 +286,10 @@ class InversionistasController extends Controller {
         
         $id = $this->params['id'] ?? 0;
         
+        if ($_SESSION['user_role'] !== 'inversionista') {
+            $this->requireInterno();
+        }
+        
         // If user is inversionista, can only view their own profile
         if ($_SESSION['user_role'] === 'inversionista') {
             $vinculo = $this->db->fetch(
@@ -393,11 +396,10 @@ class InversionistasController extends Controller {
             
             if (empty($errors)) {
                 // Generate investment number
-                $lastInv = $this->db->fetch("SELECT numero_inversion FROM inversiones ORDER BY id DESC LIMIT 1");
-                $nextNum = 1;
-                if ($lastInv && preg_match('/INVE-(\d+)/', $lastInv['numero_inversion'], $matches)) {
-                    $nextNum = (int)$matches[1] + 1;
-                }
+                $maxInv = $this->db->fetch(
+                    "SELECT MAX(CAST(SUBSTRING(numero_inversion, 6) AS UNSIGNED)) AS max_num
+             FROM inversiones WHERE numero_inversion REGEXP '^INVE-[0-9]+$'");
+                $nextNum = (int)($maxInv['max_num'] ?? 0) + 1;
                 $numeroInversion = 'INVE-' . str_pad($nextNum, 6, '0', STR_PAD_LEFT);
                 
                 $fechaFin = date('Y-m-d', strtotime($fechaInicio . " + {$plazoMeses} months"));
@@ -451,7 +453,7 @@ class InversionistasController extends Controller {
     }
     
     public function buscar() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $q = $_GET['q'] ?? '';
         

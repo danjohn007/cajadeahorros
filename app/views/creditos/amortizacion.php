@@ -101,10 +101,12 @@
                     </td>
                     <td class="px-4 py-3 text-center no-print">
                         <?php if ($pago['estatus'] !== 'pagado'): ?>
+                        <?php if (PAGOS_EN_LINEA): ?>
                         <a href="<?= BASE_URL ?>/pago/cuota/<?= $pago['id'] ?>" 
                            class="text-green-600 hover:text-green-800" title="Pagar con PayPal">
                             <i class="fab fa-paypal"></i>
                         </a>
+                        <?php endif; ?>
                         <?php else: ?>
                         <span class="text-gray-400"><i class="fas fa-check"></i></span>
                         <?php endif; ?>

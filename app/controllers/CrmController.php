@@ -11,7 +11,7 @@ class CrmController extends Controller {
     public function __construct($params = []) {
         parent::__construct($params);
         // Users with the 'socios' role must not access the CRM module
-        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'socios') {
+        if (self::esAfiliado()) {
             $this->setFlash('error', 'No tienes permisos para acceder a este módulo');
             $this->redirect('dashboard');
         }
@@ -19,6 +19,49 @@ class CrmController extends Controller {
     
     public function index() {
         $this->requireAuth();
+        
+        $this->view('crm/index', ['pageTitle' => 'Informe CRM'] + $this->datosInforme());
+    }
+    
+    /**
+     * Descargar el informe CRM como PDF
+     */
+    public function pdf() {
+        $this->requireInterno();
+        require_once CORE_PATH . '/SimplePdf.php';
+        
+        $datos = $this->datosInforme(50);
+        $hayMetricas = (bool)$this->db->fetch("SELECT socio_id FROM metricas_crm LIMIT 1");
+        $financiero = [
+            'ahorro' => $this->db->fetch("SELECT COALESCE(SUM(saldo), 0) as t FROM cuentas_ahorro WHERE estatus = 'activa'")['t'],
+            'cuentas' => $this->db->fetch("SELECT COUNT(*) as t FROM cuentas_ahorro WHERE estatus = 'activa'")['t'],
+            'creditos' => $this->db->fetch("SELECT COUNT(*) as t FROM creditos WHERE estatus = 'activo'")['t'],
+            'cartera' => $this->db->fetch("SELECT COALESCE(SUM(saldo_actual), 0) as t FROM creditos WHERE estatus = 'activo'")['t'],
+            'vencido' => $this->db->fetch(
+                "SELECT COALESCE(SUM(a.monto_total - COALESCE(a.monto_pagado, 0)), 0) as t
+                 FROM amortizacion a JOIN creditos c ON a.credito_id = c.id
+                 WHERE c.estatus = 'activo' AND a.estatus <> 'pagado' AND a.fecha_vencimiento < CURDATE()"
+            )['t']
+        ];
+        $sitio = getConfig('nombre_sitio', APP_NAME);
+        $color = getConfig('color_primario', '#1e40af');
+        $usuario = $_SESSION['user_nombre'] ?? 'usuario del sistema';
+        extract($datos);
+        
+        $documento = require APP_PATH . '/views/crm/_pdf.php';
+        
+        $this->logAction('DESCARGAR_INFORME_CRM', 'Descargó el informe CRM en PDF', 'socios', null);
+        
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: attachment; filename="informe-crm-' . date('Y-m-d') . '.pdf"');
+        header('Content-Length: ' . strlen($documento));
+        header('Cache-Control: private, no-store');
+        echo $documento;
+        exit;
+    }
+    
+    private function datosInforme($limite = 10) {
+        $limite = (int)$limite;
         
         // Estadísticas principales
         $stats = $this->getStats();
@@ -71,7 +114,7 @@ class CrmController extends Controller {
              JOIN metricas_crm mc ON s.id = mc.socio_id
              WHERE mc.nivel_riesgo = 'alto' AND s.estatus = 'activo'
              ORDER BY mc.dias_sin_actividad DESC
-             LIMIT 10"
+             LIMIT {$limite}"
         );
         
         // Clientes VIP
@@ -83,11 +126,10 @@ class CrmController extends Controller {
              JOIN metricas_crm mc ON s.id = mc.socio_id
              WHERE mc.es_vip = 1 AND s.estatus = 'activo'
              ORDER BY mc.ltv DESC
-             LIMIT 10"
+             LIMIT {$limite}"
         );
         
-        $this->view('crm/index', [
-            'pageTitle' => 'Informe CRM',
+        return [
             'stats' => $stats,
             'segmentacion' => $segmentacion,
             'rendimientoPorSegmento' => $rendimientoPorSegmento,
@@ -97,7 +139,7 @@ class CrmController extends Controller {
             'analisisVentas' => $this->getAnalisisVentas(),
             'embudoConversion' => $this->getEmbudoConversion(),
             'analisisRetencion' => $this->getAnalisisRetencion()
-        ]);
+        ];
     }
     
     /**

@@ -11,7 +11,7 @@ class ReportesController extends Controller {
     public function index() {
         $this->requireAuth();
         
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         if ($isSocioUser) {
             $socioId = $this->getSocioIdForCurrentUser();
@@ -33,7 +33,7 @@ class ReportesController extends Controller {
     
     public function socios() {
         $this->requireAuth();
-        if (($_SESSION['user_role'] ?? '') === 'socios') {
+        if (self::esAfiliado()) {
             $this->setFlash('error', 'No tienes permisos para consultar este reporte');
             $this->redirect('reportes');
         }
@@ -88,7 +88,7 @@ class ReportesController extends Controller {
     public function ahorro() {
         $this->requireAuth();
         
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         if ($isSocioUser) {
             $socioId = $this->getSocioIdForCurrentUser();
@@ -173,7 +173,7 @@ class ReportesController extends Controller {
     public function creditos() {
         $this->requireAuth();
         
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         if ($isSocioUser) {
             $socioId = $this->getSocioIdForCurrentUser();
@@ -258,7 +258,7 @@ class ReportesController extends Controller {
     public function cartera() {
         $this->requireAuth();
         
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         if ($isSocioUser) {
             $socioId = $this->getSocioIdForCurrentUser();
@@ -303,7 +303,7 @@ class ReportesController extends Controller {
                     ELSE 'Más de 90 días'
                  END as rango,
                  COUNT(*) as pagos,
-                 SUM(a.monto_total) as monto
+                 SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as monto
              FROM amortizacion a
              JOIN creditos c ON a.credito_id = c.id
              WHERE {$antiguedadCondition}
@@ -322,7 +322,7 @@ class ReportesController extends Controller {
     
     public function nomina() {
         $this->requireAuth();
-        if (($_SESSION['user_role'] ?? '') === 'socios') {
+        if (self::esAfiliado()) {
             $this->setFlash('error', 'No tienes permisos para consultar este reporte');
             $this->redirect('reportes');
         }
@@ -359,7 +359,7 @@ class ReportesController extends Controller {
         $this->requireAuth();
         
         $tipo = $this->params['tipo'] ?? 'socios';
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         
         if ($isSocioUser) {
@@ -499,7 +499,7 @@ class ReportesController extends Controller {
         $aportacionesParams = [];
         $creditosCondition = "estatus IN ('activo', 'formalizado')";
         $creditosParams = [];
-        $carteraVencidaCondition = "(a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE())) AND c.estatus IN ('activo', 'formalizado')";
+        $carteraVencidaCondition = "(a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE())) AND c.estatus IN ('activo', 'formalizado')";
         $carteraVencidaParams = [];
         
         if ($socioId) {
@@ -534,7 +534,7 @@ class ReportesController extends Controller {
                 'creditos_activos' => $this->db->fetch("SELECT COUNT(*) as t FROM creditos WHERE {$creditosCondition}", $creditosParams)['t']
             ],
             'cartera_vencida' => [
-                'monto' => $this->db->fetch("SELECT COALESCE(SUM(a.monto_total), 0) as t FROM amortizacion a JOIN creditos c ON a.credito_id = c.id WHERE {$carteraVencidaCondition}", $carteraVencidaParams)['t'],
+                'monto' => $this->db->fetch("SELECT COALESCE(SUM(a.monto_total - COALESCE(a.monto_pagado, 0)), 0) as t FROM amortizacion a JOIN creditos c ON a.credito_id = c.id WHERE {$carteraVencidaCondition}", $carteraVencidaParams)['t'],
                 'socios_mora' => $this->db->fetch("SELECT COUNT(DISTINCT c.socio_id) as t FROM amortizacion a JOIN creditos c ON a.credito_id = c.id WHERE {$carteraVencidaCondition}", $carteraVencidaParams)['t']
             ]
         ];

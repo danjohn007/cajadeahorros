@@ -12,7 +12,7 @@ class EscrowController extends Controller {
      * Lista de transacciones ESCROW
      */
     public function index() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         // Filtros
         $estatus = $_GET['estatus'] ?? '';
@@ -201,7 +201,7 @@ class EscrowController extends Controller {
      * Ver detalle de transacción ESCROW
      */
     public function ver() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $id = $this->params['id'] ?? 0;
         

@@ -67,7 +67,6 @@ $datosJs = [
             Datos reales de la base de datos<?php if ($generadoEn): ?> · actualizado el <?= an_e(date('d/m/Y H:i', strtotime($generadoEn))) ?><?php endif; ?>
         </p>
     </div>
-    <a href="<?= BASE_URL ?>/analisis" class="text-sm text-blue-600 hover:underline"><i class="fas fa-arrow-left mr-1"></i>Módulo de análisis</a>
 </div>
 
 <?php if ($error): ?>

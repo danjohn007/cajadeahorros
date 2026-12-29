@@ -8,7 +8,7 @@ class TesoreriaController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
+        $this->requireModulo('tesoreria');
     }
 
     /**
@@ -44,12 +44,12 @@ class TesoreriaController extends Controller {
                     DATE_FORMAT(a.fecha_vencimiento, '%Y-%m') AS periodo,
                     SUM(a.monto_capital) AS capital_proyectado,
                     SUM(a.monto_interes) AS interes_proyectado,
-                    SUM(a.monto_total) AS monto_proyectado,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) AS monto_proyectado,
                     COUNT(*) AS numero_pagos,
                     c.empresa_id
                 FROM amortizacion a
                 INNER JOIN creditos c ON a.credito_id = c.id
-                WHERE a.estatus = 'pendiente'
+                WHERE a.estatus IN ('pendiente', 'parcial')
                 AND c.estatus IN ('activo', 'formalizado')
                 AND a.fecha_vencimiento BETWEEN ? AND ?
             ";
@@ -75,12 +75,12 @@ class TesoreriaController extends Controller {
                     DATE_FORMAT(a.fecha_vencimiento, '%Y-%m-01') AS fecha_inicio_mes,
                     SUM(a.monto_capital) AS capital_proyectado,
                     SUM(a.monto_interes) AS interes_proyectado,
-                    SUM(a.monto_total) AS monto_total_proyectado,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) AS monto_total_proyectado,
                     COUNT(DISTINCT a.credito_id) AS creditos_involucrados,
                     COUNT(*) AS numero_pagos
                 FROM amortizacion a
                 INNER JOIN creditos c ON a.credito_id = c.id
-                WHERE a.estatus = 'pendiente'
+                WHERE a.estatus IN ('pendiente', 'parcial')
                 AND c.estatus IN ('activo', 'formalizado')
                 AND a.fecha_vencimiento BETWEEN ? AND ?
             ";
@@ -171,7 +171,7 @@ class TesoreriaController extends Controller {
                     DATE_FORMAT(a.fecha_vencimiento, '%Y-%m') AS periodo,
                     'ingreso' AS tipo,
                     'Cobro de Créditos - Proyectado' AS concepto,
-                    SUM(a.monto_total) AS monto_proyectado,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) AS monto_proyectado,
                     COUNT(*) AS numero_pagos
                 FROM amortizacion a
                 INNER JOIN creditos c ON a.credito_id = c.id

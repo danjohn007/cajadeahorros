@@ -40,9 +40,11 @@
                         <?= htmlspecialchars($sol['promotor_nombre'] ?? 'Sin asignar') ?>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <form method="POST" action="<?= BASE_URL ?>/solicitudes/asignar/<?= $sol['id'] ?>" class="inline">
+                        <form method="POST" id="asignar-<?= $sol['id'] ?>" action="<?= BASE_URL ?>/solicitudes/asignacion">
+                            <input type="hidden" name="solicitud_id" value="<?= $sol['id'] ?>">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
-                            <select name="promotor_id" class="border rounded px-2 py-1">
+                            </form>
+                            <select name="promotor_id" form="asignar-<?= $sol['id'] ?>" class="border rounded px-2 py-1" required>
                                 <option value="">Seleccionar</option>
                                 <?php foreach ($promotores as $promotor): ?>
                                 <option value="<?= $promotor['id'] ?>" <?= ($sol['promotor_id'] ?? '') == $promotor['id'] ? 'selected' : '' ?>>
@@ -52,10 +54,9 @@
                             </select>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                            <button type="submit" class="bg-primary-800 hover:bg-primary-700 text-white px-3 py-1 rounded text-sm">
+                            <button type="submit" form="asignar-<?= $sol['id'] ?>" class="bg-primary-800 hover:bg-primary-700 text-white px-3 py-1 rounded text-sm">
                                 Asignar
                             </button>
-                        </form>
                     </td>
                 </tr>
                 <?php endforeach; ?>

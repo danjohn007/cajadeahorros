@@ -145,11 +145,15 @@ $logoUrl = getLogo();
                             </div>
                             
                             <!-- Submit -->
-                            <button type="submit" 
+                            <?php if (PAGOS_EN_LINEA): ?>
+<button type="submit" 
                                     class="w-full bg-blue-600 text-white py-4 rounded-lg font-semibold text-lg hover:bg-blue-700 transition flex items-center justify-center">
                                 <i class="fas fa-credit-card mr-2"></i>
                                 Pagar y Consultar - $<?= number_format($costoConsulta, 2) ?> MXN
                             </button>
+<?php else: ?>
+<p class="text-center text-yellow-800 bg-yellow-50 rounded-lg p-3">La consulta en línea no está disponible por el momento.</p>
+<?php endif; ?>
                         </div>
                     </form>
                 </div>
@@ -162,12 +166,14 @@ $logoUrl = getLogo();
                     <p class="text-gray-500 text-sm mb-1">Costo por Consulta</p>
                     <p class="text-4xl font-bold text-blue-600">$<?= number_format($costoConsulta, 2) ?></p>
                     <p class="text-gray-500 text-sm mt-1">MXN (IVA incluido)</p>
+                    <?php if (PAGOS_EN_LINEA): ?>
                     <div class="mt-4 pt-4 border-t">
                         <div class="flex items-center justify-center text-sm text-gray-600">
                             <i class="fab fa-paypal text-blue-600 mr-2 text-xl"></i>
                             Pago seguro con PayPal
                         </div>
                     </div>
+                    <?php endif; ?>
                 </div>
                 
                 <!-- Beneficios -->

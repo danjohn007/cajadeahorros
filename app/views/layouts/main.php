@@ -62,15 +62,21 @@ if (isset($_SESSION['user_id'])) {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
+        :root { --ui-primario: <?= htmlspecialchars($colorPrimario) ?>; }
         [x-cloak] { display: none !important; }
         .sidebar-link:hover { background-color: rgba(255, 255, 255, 0.1); }
         .sidebar-link.active { background-color: rgba(255, 255, 255, 0.2); border-left: 4px solid #fff; }
     </style>
     
+    <!-- Interfaz: avisos, indicadores de carga y transiciones -->
+    <link rel="stylesheet" href="<?= BASE_URL ?>/public/css/ui.css?v=<?= filemtime(ROOT_PATH . '/public/css/ui.css') ?>">
+    <script src="<?= BASE_URL ?>/public/js/ui.js?v=<?= filemtime(ROOT_PATH . '/public/js/ui.js') ?>" defer></script>
+    
     <!-- Alpine.js -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="<?= BASE_URL ?>/public/js/password.js?v=<?= filemtime(ROOT_PATH . '/public/js/password.js') ?>" defer></script>
 </head>
-<body class="bg-gray-100 min-h-screen" x-data="{ sidebarOpen: true, dropdownOpen: false }">
+<body class="bg-gray-100 min-h-screen" x-data="{ sidebarOpen: window.innerWidth >= 1024, dropdownOpen: false }">
     
     <?php if (isset($_SESSION['user_id'])): ?>
     <!-- Layout con Sidebar -->
@@ -155,8 +161,25 @@ if (isset($_SESSION['user_id'])) {
                     <span class="ml-3" x-show="sidebarOpen">Dashboard</span>
                 </a>
                 <?php endif; ?>
-                
-                <?php if (isModuloEnabled('socios', $modulosDeshabilitados, $_SESSION['user_role']) && $_SESSION['user_role'] !== 'socios'): ?>
+
+                <?php if ($_SESSION['user_role'] === 'administrador' && isModuloEnabled('analisis', $modulosDeshabilitados, $_SESSION['user_role'])):
+                    $uriActual = $_SERVER['REQUEST_URI'];
+                    $enPanelAnalitica = strpos($uriActual, 'analisis/panel') !== false;
+                    $enAnalisisDatos = !$enPanelAnalitica && strpos($uriActual, 'analisis') !== false;
+                ?>
+                <a href="<?= BASE_URL ?>/analisis"
+                   class="sidebar-link flex items-center py-2 pl-10 pr-4 text-sm text-gray-200 hover:bg-primary-700 <?= $enAnalisisDatos ? 'active' : '' ?>">
+                    <i class="fas fa-chart-bar w-5 text-xs"></i>
+                    <span class="ml-2" x-show="sidebarOpen">Análisis de Datos</span>
+                </a>
+                <a href="<?= BASE_URL ?>/analisis/panel"
+                   class="sidebar-link flex items-center py-2 pl-10 pr-4 text-sm text-gray-200 hover:bg-primary-700 <?= $enPanelAnalitica ? 'active' : '' ?>">
+                    <i class="fas fa-chart-line w-5 text-xs"></i>
+                    <span class="ml-2" x-show="sidebarOpen">Panel de Analítica</span>
+                </a>
+                <?php endif; ?>
+
+                <?php if (isModuloEnabled('socios', $modulosDeshabilitados, $_SESSION['user_role']) && !Controller::esAfiliado()): ?>
                 <a href="<?= BASE_URL ?>/socios" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'socios') !== false ? 'active' : '' ?>">
                     <i class="fas fa-users w-6"></i>
@@ -196,7 +219,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('solicitudes', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('solicitudes', $modulosDeshabilitados, $_SESSION['user_role']) && Controller::puedeVer('solicitudes', $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/solicitudes" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'solicitudes') !== false ? 'active' : '' ?>">
                     <i class="fas fa-file-alt w-6"></i>
@@ -204,7 +227,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('dispersion', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('dispersion', $modulosDeshabilitados, $_SESSION['user_role']) && Controller::puedeVer('dispersion', $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/dispersion" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'dispersion') !== false ? 'active' : '' ?>">
                     <i class="fas fa-money-check-alt w-6"></i>
@@ -212,7 +235,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('cobranza', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('cobranza', $modulosDeshabilitados, $_SESSION['user_role']) && Controller::puedeVer('cobranza', $_SESSION['user_role'])): ?>
                 <a href="<?= BASE_URL ?>/cobranza" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'cobranza') !== false ? 'active' : '' ?>">
                     <i class="fas fa-phone-volume w-6"></i>
@@ -261,14 +284,6 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if ($_SESSION['user_role'] === 'administrador' && isModuloEnabled('analisis', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
-                <a href="<?= BASE_URL ?>/analisis" 
-                   class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'analisis') !== false ? 'active' : '' ?>">
-                    <i class="fas fa-chart-bar w-6"></i>
-                    <span class="ml-3" x-show="sidebarOpen">Análisis de Datos</span>
-                </a>
-                <?php endif; ?>
-
                 <?php if ($_SESSION['user_role'] === 'administrador'): ?>
                 <a href="<?= BASE_URL ?>/solicitudes-ingreso"
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'solicitudes-ingreso') !== false ? 'active' : '' ?>">
@@ -278,7 +293,7 @@ if (isset($_SESSION['user_id'])) {
                 <?php endif; ?>
                 
                 <!-- Nuevos Módulos (controlados por configuración) -->
-                <?php if (isModuloEnabled('financiero', $modulosDeshabilitados, $_SESSION['user_role']) && $_SESSION['user_role'] !== 'socios'): ?>
+                <?php if (isModuloEnabled('financiero', $modulosDeshabilitados, $_SESSION['user_role']) && !Controller::esAfiliado()): ?>
                 <a href="<?= BASE_URL ?>/financiero" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'financiero') !== false ? 'active' : '' ?>">
                     <i class="fas fa-coins w-6"></i>
@@ -286,7 +301,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('membresias', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('membresias', $modulosDeshabilitados, $_SESSION['user_role']) && !Controller::esAfiliado()): ?>
                 <a href="<?= BASE_URL ?>/membresias" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'membresias') !== false ? 'active' : '' ?>">
                     <i class="fas fa-id-card w-6"></i>
@@ -294,7 +309,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('inversionistas', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('inversionistas', $modulosDeshabilitados, $_SESSION['user_role']) && !Controller::esAfiliado()): ?>
                 <a href="<?= BASE_URL ?>/inversionistas" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'inversionistas') !== false ? 'active' : '' ?>">
                     <i class="fas fa-chart-line w-6"></i>
@@ -302,7 +317,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('crm', $modulosDeshabilitados, $_SESSION['user_role']) && $_SESSION['user_role'] !== 'socios'): ?>
+                <?php if (isModuloEnabled('crm', $modulosDeshabilitados, $_SESSION['user_role']) && !Controller::esAfiliado()): ?>
                 <a href="<?= BASE_URL ?>/crm" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'crm') !== false ? 'active' : '' ?>">
                     <i class="fas fa-address-book w-6"></i>
@@ -318,7 +333,7 @@ if (isset($_SESSION['user_id'])) {
                 </a>
                 <?php endif; ?>
                 
-                <?php if (isModuloEnabled('escrow', $modulosDeshabilitados, $_SESSION['user_role'])): ?>
+                <?php if (isModuloEnabled('escrow', $modulosDeshabilitados, $_SESSION['user_role']) && !Controller::esAfiliado()): ?>
                 <a href="<?= BASE_URL ?>/escrow" 
                    class="sidebar-link flex items-center px-4 py-3 text-gray-100 hover:bg-primary-700 <?= strpos($_SERVER['REQUEST_URI'], 'escrow') !== false ? 'active' : '' ?>">
                     <i class="fas fa-handshake w-6"></i>
@@ -485,18 +500,6 @@ if (isset($_SESSION['user_id'])) {
                 </div>
             </header>
             
-            <!-- Flash Messages -->
-            <?php if ($flash = $this->getFlash()): ?>
-            <div class="mx-6 mt-4">
-                <div class="p-4 rounded-lg <?= $flash['type'] === 'success' ? 'bg-green-100 text-green-800' : ($flash['type'] === 'error' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800') ?>">
-                    <div class="flex items-center">
-                        <i class="fas <?= $flash['type'] === 'success' ? 'fa-check-circle' : ($flash['type'] === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle') ?> mr-2"></i>
-                        <?= $flash['message'] ?>
-                    </div>
-                </div>
-            </div>
-            <?php endif; ?>
-            
             <!-- Page Content -->
             <main class="p-6">
                 <?= $content ?>
@@ -518,6 +521,18 @@ if (isset($_SESSION['user_id'])) {
         <?= $content ?>
     </main>
     <?php endif; ?>
+    
+    <!-- Avisos -->
+    <div id="avisos" class="avisos no-print" aria-live="polite">
+        <?php if (isset($_SESSION['user_id']) && ($flash = $this->getFlash())): ?>
+        <?php $tipoAviso = in_array($flash['type'], ['success', 'error', 'warning']) ? $flash['type'] : 'info'; ?>
+        <div class="aviso aviso-<?= $tipoAviso ?>" data-aviso="<?= $tipoAviso ?>" role="<?= $tipoAviso === 'error' ? 'alert' : 'status' ?>">
+            <i class="fas <?= ['success' => 'fa-check-circle', 'error' => 'fa-exclamation-circle', 'warning' => 'fa-exclamation-triangle', 'info' => 'fa-info-circle'][$tipoAviso] ?>" aria-hidden="true"></i>
+            <p><?= htmlspecialchars($flash['message']) ?></p>
+            <button type="button" class="aviso-cerrar" aria-label="Cerrar aviso">&times;</button>
+        </div>
+        <?php endif; ?>
+    </div>
     
     <script>
         // Funciones globales de JavaScript

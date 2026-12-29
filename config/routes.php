@@ -145,6 +145,7 @@ $router->add('auditoria/cambios', ['controller' => 'auditoria', 'action' => 'cam
 
 // Informe CRM
 $router->add('crm', ['controller' => 'crm', 'action' => 'index']);
+$router->add('crm/pdf', ['controller' => 'crm', 'action' => 'pdf']);
 $router->add('crm/segmentos', ['controller' => 'crm', 'action' => 'segmentos']);
 $router->add('crm/metricas', ['controller' => 'crm', 'action' => 'metricas']);
 $router->add('crm/interacciones', ['controller' => 'crm', 'action' => 'interacciones']);
@@ -261,6 +262,7 @@ $router->add('solicitudes/recepcion', ['controller' => 'solicitudes', 'action' =
 $router->add('solicitudes/captura/{id}', ['controller' => 'solicitudes', 'action' => 'captura']);
 $router->add('solicitudes/evaluacion/{id}', ['controller' => 'solicitudes', 'action' => 'evaluacion']);
 $router->add('solicitudes/expediente/{id}', ['controller' => 'solicitudes', 'action' => 'expediente']);
+$router->add('solicitudes/documento/{id}', ['controller' => 'solicitudes', 'action' => 'documento']);
 $router->add('solicitudes/asignacion', ['controller' => 'solicitudes', 'action' => 'asignacion']);
 
 // Dispersión de Fondos (Módulo nuevo)
@@ -288,10 +290,19 @@ $router->add('entidades/unidades', ['controller' => 'entidades', 'action' => 'un
 $router->add('entidades/catalogos', ['controller' => 'entidades', 'action' => 'catalogos']);
 $router->add('entidades/politicas', ['controller' => 'entidades', 'action' => 'politicas']);
 $router->add('entidades/reportes', ['controller' => 'entidades', 'action' => 'reportes']);
+$router->add('cartera/ver-liquidacion/{id}', ['controller' => 'cartera', 'action' => 'verLiquidacion']);
+$router->add('cobranza/ver-liquidacion/{id}', ['controller' => 'cobranza', 'action' => 'verLiquidacion']);
+$router->add('entidades/editar-empresa/{id}', ['controller' => 'entidades', 'action' => 'editarEmpresa']);
+$router->add('entidades/editar-unidad/{id}', ['controller' => 'entidades', 'action' => 'editarUnidad']);
+$router->add('entidades/editar-politica/{id}', ['controller' => 'entidades', 'action' => 'editarPolitica']);
+$router->add('entidades/ver-politica/{id}', ['controller' => 'entidades', 'action' => 'verPolitica']);
+$router->add('entidades/crear-politica', ['controller' => 'entidades', 'action' => 'crearPolitica']);
 
 // Productos Financieros (Módulo nuevo)
 $router->add('productos-financieros', ['controller' => 'productosFinancieros', 'action' => 'index']);
 $router->add('productos-financieros/creditos', ['controller' => 'productosFinancieros', 'action' => 'creditos']);
+$router->add('productos-financieros/nuevo', ['controller' => 'productosFinancieros', 'action' => 'nuevo']);
+$router->add('productos-financieros/editar/{id}', ['controller' => 'productosFinancieros', 'action' => 'editar']);
 $router->add('productos-financieros/tasas', ['controller' => 'productosFinancieros', 'action' => 'tasas']);
 $router->add('productos-financieros/tasas/{id}', ['controller' => 'productosFinancieros', 'action' => 'tasas']);
 $router->add('productos-financieros/plazos', ['controller' => 'productosFinancieros', 'action' => 'plazos']);

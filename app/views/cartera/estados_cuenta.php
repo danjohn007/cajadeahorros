@@ -1,90 +1,55 @@
 <?php
-/**
- * Vista de Estados de Cuenta
- * Consulta y generación de estados de cuenta de créditos
- */
+/** Estado de cuenta de un crédito */
+$dinero = function ($m) { return '$' . number_format((float)$m, 2); };
+$fecha = function ($f) { return $f ? date('d/m/Y', strtotime($f)) : '—'; };
+$pagado = array_sum(array_column($amortizaciones, 'monto_pagado'));
+$proximo = null;
+foreach ($amortizaciones as $a) {
+    if ($a['estatus'] !== 'pagado') { $proximo = $a; break; }
+}
+$nombre = trim($credito['nombre'] . ' ' . $credito['apellido_paterno'] . ' ' . $credito['apellido_materno']);
 ?>
-<div class="container mx-auto px-4 py-6">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Estados de Cuenta</h1>
-        <div class="flex space-x-2">
-            <button class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">
-                <i class="fas fa-file-excel mr-2"></i>Exportar Excel
-            </button>
-            <button class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded">
-                <i class="fas fa-file-pdf mr-2"></i>Generar PDF
-            </button>
-        </div>
+<div class="max-w-5xl mx-auto space-y-6">
+    <div class="flex justify-between items-center no-print">
+        <a href="<?= BASE_URL ?>/cartera/vigente" class="text-gray-600 hover:text-gray-800"><i class="fas fa-arrow-left mr-2"></i>Cartera vigente</a>
+        <button type="button" onclick="window.print()" class="bg-primary-800 hover:bg-primary-700 text-white px-4 py-2 rounded"><i class="fas fa-print mr-2"></i>Imprimir o guardar PDF</button>
     </div>
-
-    <!-- Filtros -->
-    <div class="bg-white rounded-lg shadow mb-6">
-        <div class="p-6">
-            <h2 class="text-lg font-semibold mb-4">Búsqueda</h2>
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <input type="text" placeholder="Número de crédito" class="border rounded px-3 py-2">
-                <input type="text" placeholder="Número de socio" class="border rounded px-3 py-2">
-                <input type="date" class="border rounded px-3 py-2">
-                <button class="bg-primary-800 hover:bg-primary-700 text-white px-6 py-2 rounded">
-                    <i class="fas fa-search mr-2"></i>Buscar
-                </button>
-            </div>
-        </div>
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold">Crédito <?= htmlspecialchars($credito['numero_credito'] ?? '') ?></h2>
+        <p class="text-gray-600 mb-4"><?= htmlspecialchars($nombre) ?></p>
+        <dl class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <?php foreach (['Monto' => $dinero($credito['monto_autorizado'] ?? $credito['monto_solicitado']), 'Total pagado' => $dinero($pagado),
+                            'Saldo actual' => $dinero($credito['saldo_actual']),
+                            'Próximo pago' => $proximo ? $dinero($proximo['monto_total'] - $proximo['monto_pagado']) . ' el ' . $fecha($proximo['fecha_vencimiento']) : 'Sin pagos pendientes'] as $e => $v): ?>
+            <div><dt class="text-sm text-gray-500"><?= $e ?></dt><dd class="text-lg font-semibold text-gray-800"><?= $v ?></dd></div>
+            <?php endforeach; ?>
+        </dl>
     </div>
-
-    <!-- Resumen del Estado de Cuenta -->
-    <div class="bg-white rounded-lg shadow mb-6">
-        <div class="p-6 border-b">
-            <h2 class="text-lg font-semibold">Estado de Cuenta - CRE-2024-001</h2>
-        </div>
-        <div class="p-6">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <div class="bg-blue-50 rounded-lg p-4">
-                    <p class="text-sm text-gray-600 mb-1">Monto Original</p>
-                    <p class="text-2xl font-bold text-blue-600">$50,000.00</p>
-                </div>
-                <div class="bg-green-50 rounded-lg p-4">
-                    <p class="text-sm text-gray-600 mb-1">Total Pagado</p>
-                    <p class="text-2xl font-bold text-green-600">$25,000.00</p>
-                </div>
-                <div class="bg-yellow-50 rounded-lg p-4">
-                    <p class="text-sm text-gray-600 mb-1">Saldo Actual</p>
-                    <p class="text-2xl font-bold text-yellow-600">$25,000.00</p>
-                </div>
-                <div class="bg-purple-50 rounded-lg p-4">
-                    <p class="text-sm text-gray-600 mb-1">Próximo Pago</p>
-                    <p class="text-2xl font-bold text-purple-600">$2,500.00</p>
-                </div>
-            </div>
-
-            <!-- Tabla de Movimientos -->
-            <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Concepto</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cargo</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Abono</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Saldo</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">01/01/2024</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">Disposición Crédito</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">$50,000.00</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">-</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold">$50,000.00</td>
-                    </tr>
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">01/02/2024</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">Pago Mensual</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">-</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600">$2,500.00</td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold">$47,500.00</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    <div class="bg-white rounded-lg shadow overflow-x-auto">
+        <?php if (empty($amortizaciones)): ?>
+        <p class="p-6 text-gray-500">Este crédito todavía no tiene tabla de amortización. Se genera al autorizarlo.</p>
+        <?php else: ?>
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50"><tr>
+                <?php foreach (['Pago', 'Vence', 'Capital', 'Interés', 'Cuota', 'Pagado', 'Fecha de pago', 'Estado'] as $t): ?>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase"><?= $t ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody class="divide-y divide-gray-200">
+                <?php foreach ($amortizaciones as $a): ?>
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-2"><?= (int)$a['numero_pago'] ?></td>
+                    <td class="px-4 py-2"><?= $fecha($a['fecha_vencimiento']) ?></td>
+                    <td class="px-4 py-2"><?= $dinero($a['monto_capital']) ?></td>
+                    <td class="px-4 py-2"><?= $dinero($a['monto_interes']) ?></td>
+                    <td class="px-4 py-2"><?= $dinero($a['monto_total']) ?></td>
+                    <td class="px-4 py-2"><?= $dinero($a['monto_pagado']) ?></td>
+                    <td class="px-4 py-2"><?= $fecha($a['fecha_pago']) ?></td>
+                    <td class="px-4 py-2"><?= htmlspecialchars(ucfirst($a['estatus'])) ?></td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        <?php endif; ?>
     </div>
 </div>

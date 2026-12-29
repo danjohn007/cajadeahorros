@@ -8,7 +8,7 @@ class PoliticasCreditoController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
+        $this->requireModulo('creditos');
     }
 
     /**

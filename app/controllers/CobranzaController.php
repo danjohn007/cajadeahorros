@@ -10,7 +10,7 @@ class CobranzaController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
+        $this->requireModulo('cobranza');
     }
 
     /**
@@ -21,13 +21,13 @@ class CobranzaController extends Controller {
         $carteraVencida = $this->db->fetchAll(
             "SELECT c.*, s.nombre, s.apellido_paterno, s.telefono, s.celular,
                     COUNT(a.id) as pagos_vencidos,
-                    SUM(a.monto_total) as monto_vencido,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as monto_vencido,
                     MAX(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as dias_maximo_mora
              FROM creditos c
              JOIN socios s ON c.socio_id = s.id
              JOIN amortizacion a ON c.id = a.credito_id
              WHERE c.estatus IN ('activo', 'formalizado')
-             AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+             AND (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))
              GROUP BY c.id
              ORDER BY dias_maximo_mora DESC
              LIMIT 50"
@@ -43,8 +43,26 @@ class CobranzaController extends Controller {
      * Administración de estrategias de cobranza
      */
     public function estrategias() {
+        $vencidos = $this->db->fetchAll(
+            "SELECT MAX(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as dias,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as monto
+             FROM creditos c
+             JOIN amortizacion a ON c.id = a.credito_id
+             WHERE c.estatus IN ('activo', 'formalizado')
+             AND a.estatus <> 'pagado' AND a.fecha_vencimiento < CURDATE()
+             GROUP BY c.id"
+        );
+
+        $tramos = array_fill(0, 4, ['creditos' => 0, 'monto' => 0]);
+        foreach ($vencidos as $v) {
+            $i = $v['dias'] <= 30 ? 0 : ($v['dias'] <= 60 ? 1 : ($v['dias'] <= 90 ? 2 : 3));
+            $tramos[$i]['creditos']++;
+            $tramos[$i]['monto'] += $v['monto'];
+        }
+
         $this->view('cobranza/estrategias', [
-            'pageTitle' => 'Estrategias de Cobranza'
+            'pageTitle' => 'Estrategias de Cobranza',
+            'tramos' => $tramos
         ]);
     }
 
@@ -61,9 +79,15 @@ class CobranzaController extends Controller {
                     throw new Exception('Datos incompletos');
                 }
                 
-                // Asignar agente mediante observaciones o campo personalizado
+                $agente = $this->db->fetch("SELECT nombre FROM usuarios WHERE id = ?", [$usuario_id]);
+                $credito = $this->db->fetch("SELECT observaciones FROM creditos WHERE id = ?", [$credito_id]);
+                if (!$agente || !$credito) {
+                    throw new Exception('Agente o crédito no encontrado');
+                }
+                
+                // Se agrega la nota sin borrar las observaciones anteriores
                 $this->db->update('creditos', $credito_id, [
-                    'observaciones' => 'Asignado a agente de cobranza ID: ' . $usuario_id
+                    'observaciones' => trim(($credito['observaciones'] ?? '') . "\nAgente de cobranza: " . $agente['nombre'])
                 ]);
                 
                 $this->registrarBitacora(
@@ -74,12 +98,11 @@ class CobranzaController extends Controller {
                     $credito_id
                 );
                 
-                $this->jsonResponse(['success' => true]);
-                return;
+                $this->setFlash('success', 'Agente asignado correctamente');
             } catch (Exception $e) {
-                $this->jsonResponse(['success' => false, 'message' => $e->getMessage()], 400);
-                return;
+                $this->setFlash('error', 'No se pudo asignar el agente: ' . $e->getMessage());
             }
+            $this->redirect('cobranza/agentes');
         }
         
         // Listar créditos vencidos sin asignar
@@ -92,7 +115,7 @@ class CobranzaController extends Controller {
              JOIN socios s ON c.socio_id = s.id
              JOIN amortizacion a ON c.id = a.credito_id
              WHERE c.estatus IN ('activo', 'formalizado')
-             AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+             AND (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))
              GROUP BY c.id, s.nombre, s.apellido_paterno"
         );
         
@@ -178,11 +201,11 @@ class CobranzaController extends Controller {
         if ($credito_id) {
             $credito = $this->db->fetch(
                 "SELECT c.*, s.nombre, s.apellido_paterno,
-                        SUM(a.monto_total) as saldo_vencido
+                        SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as saldo_vencido
                  FROM creditos c
                  JOIN socios s ON c.socio_id = s.id
                  LEFT JOIN amortizacion a ON c.id = a.credito_id 
-                    AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+                    AND (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))
                  WHERE c.id = ?
                  GROUP BY c.id",
                 [$credito_id]
@@ -199,7 +222,7 @@ class CobranzaController extends Controller {
              JOIN socios s ON c.socio_id = s.id
              JOIN amortizacion a ON c.id = a.credito_id
              WHERE c.estatus IN ('activo', 'formalizado')
-             AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+             AND (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))
              GROUP BY c.id, c.numero_credito, s.nombre, s.apellido_paterno"
         );
         
@@ -291,12 +314,12 @@ class CobranzaController extends Controller {
         $stats = $this->db->fetch(
             "SELECT 
                 COUNT(DISTINCT c.id) as total_creditos_mora,
-                SUM(a.monto_total) as monto_total_vencido,
+                SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as monto_total_vencido,
                 AVG(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as promedio_dias_mora
              FROM creditos c
              JOIN amortizacion a ON c.id = a.credito_id
              WHERE c.estatus IN ('activo', 'formalizado')
-             AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))"
+             AND (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))"
         );
         
         // Convenios activos
@@ -312,6 +335,33 @@ class CobranzaController extends Controller {
             'conveniosActivos' => $conveniosActivos,
             'fecha_inicio' => $fecha_inicio,
             'fecha_fin' => $fecha_fin
+        ]);
+    }
+
+    /**
+     * Detalle imprimible de una liquidación
+     */
+    public function verLiquidacion($id = null) {
+        $liquidacion = $this->db->fetch(
+            "SELECT l.*, c.numero_credito, s.numero_socio, s.nombre, s.apellido_paterno, s.apellido_materno,
+                    u.nombre as usuario_nombre
+             FROM liquidaciones_credito l
+             JOIN creditos c ON l.credito_id = c.id
+             JOIN socios s ON c.socio_id = s.id
+             LEFT JOIN usuarios u ON l.usuario_id = u.id
+             WHERE l.id = ?",
+            [$id]
+        );
+
+        if (!$liquidacion) {
+            $this->setFlash('error', 'Liquidación no encontrada');
+            $this->redirect('cobranza/liquidaciones');
+        }
+
+        $this->view('cobranza/ver_liquidacion', [
+            'pageTitle' => 'Detalle de Liquidación',
+            'liquidacion' => $liquidacion,
+            'volver' => 'cobranza/liquidaciones'
         ]);
     }
 }

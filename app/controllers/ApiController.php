@@ -9,7 +9,7 @@ require_once CORE_PATH . '/Controller.php';
 class ApiController extends Controller {
     
     public function buscarSocios() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $q = $_GET['q'] ?? '';
         
@@ -37,7 +37,7 @@ class ApiController extends Controller {
     }
     
     public function socio() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $socioId = $this->params['id'] ?? 0;
         
@@ -60,7 +60,7 @@ class ApiController extends Controller {
     }
     
     public function socioCuenta() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $socioId = $this->params['id'] ?? 0;
         
@@ -97,13 +97,13 @@ class ApiController extends Controller {
     }
     
     public function dashboardStats() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $stats = [
             'socios' => $this->db->fetch("SELECT COUNT(*) as t FROM socios WHERE estatus = 'activo'")['t'],
             'saldoAhorro' => $this->db->fetch("SELECT COALESCE(SUM(saldo), 0) as t FROM cuentas_ahorro WHERE estatus = 'activa'")['t'],
             'carteraCreditos' => $this->db->fetch("SELECT COALESCE(SUM(saldo_actual), 0) as t FROM creditos WHERE estatus IN ('activo', 'formalizado')")['t'],
-            'carteraVencida' => $this->db->fetch("SELECT COALESCE(SUM(monto_total), 0) as t FROM amortizacion WHERE estatus = 'vencido' OR (estatus = 'pendiente' AND fecha_vencimiento < CURDATE())")['t']
+            'carteraVencida' => $this->db->fetch("SELECT COALESCE(SUM(monto_total - COALESCE(monto_pagado, 0)), 0) as t FROM amortizacion WHERE estatus = 'vencido' OR (estatus IN ('pendiente','parcial') AND fecha_vencimiento < CURDATE())")['t']
         ];
         
         $this->json($stats);

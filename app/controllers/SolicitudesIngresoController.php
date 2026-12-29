@@ -291,11 +291,11 @@ class SolicitudesIngresoController extends Controller {
         $partes = $this->parsearNombre($nombreCompleto);
 
         // Generate socio number
-        $lastSocio = $this->db->fetch("SELECT numero_socio FROM socios ORDER BY id DESC LIMIT 1");
-        $nextNum = 1;
-        if ($lastSocio && preg_match('/SOC-(\d+)/', $lastSocio['numero_socio'], $matches)) {
-            $nextNum = (int)$matches[1] + 1;
-        }
+        $maxSocio = $this->db->fetch(
+            "SELECT MAX(CAST(SUBSTRING(numero_socio, 5) AS UNSIGNED)) AS max_num
+             FROM socios WHERE numero_socio REGEXP '^SOC-[0-9]+$'"
+        );
+        $nextNum = (int)($maxSocio['max_num'] ?? 0) + 1;
         $numeroSocio = 'SOC-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
 
         // Create pending socio
@@ -311,11 +311,10 @@ class SolicitudesIngresoController extends Controller {
         ]);
 
         // Create savings account
-        $lastCuenta = $this->db->fetch("SELECT numero_cuenta FROM cuentas_ahorro ORDER BY id DESC LIMIT 1");
-        $nextCuentaNum = 1;
-        if ($lastCuenta && preg_match('/AHO-(\d+)/', $lastCuenta['numero_cuenta'], $matches)) {
-            $nextCuentaNum = (int)$matches[1] + 1;
-        }
+        $maxCuenta = $this->db->fetch(
+            "SELECT MAX(CAST(SUBSTRING(numero_cuenta, 5) AS UNSIGNED)) AS max_num
+             FROM cuentas_ahorro WHERE numero_cuenta REGEXP '^AHO-[0-9]+$'");
+        $nextCuentaNum = (int)($maxCuenta['max_num'] ?? 0) + 1;
         $numeroCuenta = 'AHO-' . str_pad($nextCuentaNum, 4, '0', STR_PAD_LEFT);
 
         $this->db->insert('cuentas_ahorro', [

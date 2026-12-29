@@ -1,0 +1,85 @@
+/**
+ * Capa de interfaz: avisos, carga, transiciones y foco.
+ * El color principal lo pone la configuración del sistema (--ui-primario).
+ */
+
+/* Barra de progreso superior */
+.barra-carga {
+    position: fixed; top: 0; left: 0; z-index: 100;
+    height: 3px; width: 0; opacity: 0;
+    background: var(--ui-primario, #1e40af);
+    pointer-events: none;
+}
+.barra-carga.activa { opacity: 1; width: 90%; transition: width 8s cubic-bezier(.1, .7, .2, 1), opacity .15s; }
+.barra-carga.lista { opacity: 0; width: 100%; transition: width .2s, opacity .3s .2s; }
+
+/* Avisos de éxito y error */
+.avisos {
+    position: fixed; top: 1rem; right: 1rem; z-index: 90;
+    display: flex; flex-direction: column; gap: .5rem;
+    width: min(24rem, calc(100vw - 2rem));
+}
+.aviso {
+    display: flex; align-items: flex-start; gap: .75rem;
+    padding: .875rem 1rem;
+    background: #fff; color: #1f2937;
+    border: 1px solid #e5e7eb; border-radius: .5rem;
+    box-shadow: 0 8px 24px rgba(17, 24, 39, .12);
+    animation: aviso-entra .25s ease-out;
+}
+.aviso p { flex: 1; margin: 0; font-size: .875rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.aviso > i { margin-top: .1rem; font-size: 1.1rem; }
+.aviso-success > i { color: #15803d; }
+.aviso-error > i { color: #b91c1c; }
+.aviso-warning > i { color: #a16207; }
+.aviso-info > i { color: #1d4ed8; }
+.aviso-error { border-color: #fecaca; }
+.aviso-cerrar { font-size: 1.25rem; line-height: 1; color: #6b7280; padding: 0 .25rem; }
+.aviso-cerrar:hover { color: #111827; }
+.aviso.sale { opacity: 0; transform: translateX(1rem); transition: opacity .2s, transform .2s; }
+@keyframes aviso-entra { from { opacity: 0; transform: translateX(1rem); } }
+
+/* Botón enviando */
+.enviando { position: relative; pointer-events: none; color: transparent !important; }
+.enviando > * { visibility: hidden; }
+.enviando::after {
+    content: ''; position: absolute; top: 50%; left: 50%;
+    width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem;
+    border: 2px solid var(--ui-giro, #fff); border-right-color: transparent;
+    border-radius: 50%;
+    animation: giro .7s linear infinite;
+}
+@keyframes giro { to { transform: rotate(360deg); } }
+
+/* Entrada de la página. Solo opacidad: un transform rompería las ventanas fijas. */
+main { animation: pagina-entra .25s ease-out; }
+@keyframes pagina-entra { from { opacity: 0; } }
+
+/* Respuesta al usar controles */
+button, a[class*="rounded"] { transition: background-color .15s, color .15s, box-shadow .15s, filter .1s; }
+button:active, a[class*="rounded"]:active { filter: brightness(.92); }
+tbody tr { transition: background-color .15s; }
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { transition: border-color .15s, box-shadow .15s; }
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--ui-primario, #1e40af);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primario, #1e40af) 25%, transparent);
+}
+a:focus-visible, button:focus-visible { outline: 2px solid var(--ui-primario, #1e40af); outline-offset: 2px; }
+aside a:focus-visible, aside button:focus-visible { outline-color: #fff; }
+
+/* Tablas anchas en pantallas chicas */
+@media (max-width: 768px) {
+    main .overflow-hidden:has(> table) { overflow-x: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    .enviando::after { animation: giro 1.5s linear infinite !important; animation-duration: 1.5s !important; }
+}
+
+@media print {
+    aside, header, footer, .no-print, .barra-carga { display: none !important; }
+    body { background: #fff !important; }
+    aside + div { margin-left: 0 !important; }
+}

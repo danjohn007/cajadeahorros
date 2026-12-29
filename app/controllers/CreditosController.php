@@ -18,7 +18,7 @@ class CreditosController extends Controller {
         $tipo = $_GET['tipo'] ?? '';
         
         // For socios role, only show their own active credits
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         if ($isSocioUser) {
             $socioId = $this->getSocioIdForCurrentUser();
@@ -187,11 +187,10 @@ class CreditosController extends Controller {
             if (empty($errors)) {
                 try {
                     // Generar número de crédito
-                    $lastCredito = $this->db->fetch("SELECT numero_credito FROM creditos ORDER BY id DESC LIMIT 1");
-                    $nextNum = 1;
-                    if ($lastCredito && preg_match('/CRE-(\d+)/', $lastCredito['numero_credito'], $matches)) {
-                        $nextNum = (int)$matches[1] + 1;
-                    }
+                    $maxCredito = $this->db->fetch(
+                        "SELECT MAX(CAST(SUBSTRING(numero_credito, 5) AS UNSIGNED)) AS max_num
+             FROM creditos WHERE numero_credito REGEXP '^CRE-[0-9]+$'");
+                    $nextNum = (int)($maxCredito['max_num'] ?? 0) + 1;
                     $numeroCredito = 'CRE-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
                     
                     $creditoId = $this->db->insert('creditos', [
@@ -267,6 +266,7 @@ class CreditosController extends Controller {
             $this->setFlash('error', 'Crédito no encontrado');
             $this->redirect('creditos');
         }
+        $this->soloCreditoPropio($credito['socio_id']);
         
         // Obtener tabla de amortización
         $amortizacion = $this->db->fetchAll(
@@ -442,7 +442,7 @@ class CreditosController extends Controller {
         // Obtener próximo pago pendiente
         $proximoPago = $this->db->fetch(
             "SELECT * FROM amortizacion 
-             WHERE credito_id = :id AND estatus IN ('pendiente', 'vencido')
+             WHERE credito_id = :id AND estatus IN ('pendiente', 'vencido', 'parcial')
              ORDER BY numero_pago LIMIT 1",
             ['id' => $id]
         );
@@ -508,25 +508,20 @@ class CreditosController extends Controller {
                 }
             }
             
+            if (empty($errors) && $monto > saldoCuotas($this->db, $id)) {
+                $errors[] = 'El monto supera lo que falta por pagar ($' . number_format(saldoCuotas($this->db, $id), 2) . ')';
+            }
+            
             if (empty($errors) && $proximoPago) {
                 try {
                     $this->db->beginTransaction();
                     
-                    // Registrar pago with new fields
-                    $pagoData = [
-                        'credito_id' => $id,
-                        'amortizacion_id' => $proximoPago['id'],
-                        'monto' => $monto,
-                        'monto_capital' => $proximoPago['monto_capital'],
-                        'monto_interes' => $proximoPago['monto_interes'],
-                        'fecha_pago' => date('Y-m-d H:i:s'),
+                    aplicarPagoCredito($this->db, $id, $monto, [
                         'origen' => $metodoPago,
                         'referencia' => $referencia,
                         'usuario_id' => $_SESSION['user_id'],
                         'observaciones' => $observaciones
-                    ];
-                    
-                    $pagoId = $this->db->insert('pagos_credito', $pagoData);
+                    ]);
                     
                     // Save receipt file path if uploaded
                     if ($rutaComprobante) {
@@ -539,29 +534,6 @@ class CreditosController extends Controller {
                             'usuario_id' => $_SESSION['user_id']
                         ]);
                     }
-                    
-                    // Actualizar amortización
-                    $this->db->update('amortizacion', [
-                        'fecha_pago' => date('Y-m-d'),
-                        'monto_pagado' => $monto,
-                        'estatus' => 'pagado'
-                    ], 'id = :id', ['id' => $proximoPago['id']]);
-                    
-                    // Actualizar saldo del crédito
-                    $nuevoSaldo = $credito['saldo_actual'] - $proximoPago['monto_capital'];
-                    $pagosRealizados = $credito['pagos_realizados'] + 1;
-                    
-                    $estatusCredito = 'activo';
-                    if ($nuevoSaldo <= 0) {
-                        $estatusCredito = 'liquidado';
-                        $nuevoSaldo = 0;
-                    }
-                    
-                    $this->db->update('creditos', [
-                        'saldo_actual' => $nuevoSaldo,
-                        'pagos_realizados' => $pagosRealizados,
-                        'estatus' => $estatusCredito
-                    ], 'id = :id', ['id' => $id]);
                     
                     $this->db->commit();
                     
@@ -608,6 +580,7 @@ class CreditosController extends Controller {
             $this->setFlash('error', 'Crédito no encontrado');
             $this->redirect('creditos');
         }
+        $this->soloCreditoPropio($credito['socio_id']);
         
         $amortizacion = $this->db->fetchAll(
             "SELECT * FROM amortizacion WHERE credito_id = :id ORDER BY numero_pago",
@@ -635,8 +608,8 @@ class CreditosController extends Controller {
         )['total'];
         
         $carteraVencida = $this->db->fetch(
-            "SELECT COALESCE(SUM(monto_total), 0) as total FROM amortizacion 
-             WHERE estatus = 'vencido' OR (estatus = 'pendiente' AND fecha_vencimiento < CURDATE())"
+            "SELECT COALESCE(SUM(monto_total - COALESCE(monto_pagado, 0)), 0) as total FROM amortizacion 
+             WHERE estatus = 'vencido' OR (estatus IN ('pendiente','parcial') AND fecha_vencimiento < CURDATE())"
         )['total'];
         
         return [
@@ -1117,12 +1090,15 @@ class CreditosController extends Controller {
      * Generación de propuestas de crédito
      */
     public function propuesta($id = null) {
+        $this->requireModulo('creditos');
         if ($id) {
             $credito = $this->db->fetch(
                 "SELECT c.*, s.nombre, s.apellido_paterno, s.fecha_nacimiento,
-                        pf.nombre as producto_nombre, pf.tasa_interes_min, pf.tasa_interes_max
+                        pf.nombre as producto_nombre, pf.tasa_interes_min, pf.tasa_interes_max,
+                        tc.nombre as tipo_nombre, tc.tasa_interes as tasa_tipo
                  FROM creditos c
                  JOIN socios s ON c.socio_id = s.id
+                 LEFT JOIN tipos_credito tc ON c.tipo_credito_id = tc.id
                  LEFT JOIN productos_financieros pf ON c.producto_financiero_id = pf.id
                  WHERE c.id = ?",
                 [$id]
@@ -1131,6 +1107,31 @@ class CreditosController extends Controller {
             if (!$credito) {
                 $this->redirect('/creditos');
                 return;
+            }
+            
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $this->validateCsrf();
+                $monto = (float)($_POST['monto_solicitado'] ?? 0);
+                $plazo = (int)($_POST['plazo_meses'] ?? 0);
+                
+                if (!in_array($credito['estatus'], ['solicitud', 'en_revision'])) {
+                    $this->setFlash('error', 'El crédito ya no admite cambios');
+                } elseif ($monto <= 0 || $plazo <= 0) {
+                    $this->setFlash('error', 'El monto y el plazo deben ser mayores a cero');
+                    $this->redirect('creditos/propuesta/' . $id);
+                } else {
+                    $this->db->update('creditos', $id, [
+                        'monto_solicitado' => $monto,
+                        'plazo_meses' => $plazo,
+                        'destino_credito' => trim($_POST['destino_credito'] ?? '')
+                    ]);
+                    $this->logAction('ACTUALIZAR_PROPUESTA', "Propuesta actualizada del crédito #$id", 'creditos', $id);
+                    $this->setFlash('success', 'Propuesta guardada');
+                    if ($_SESSION['user_role'] === 'administrador') {
+                        $this->redirect('creditos/autorizar/' . $id);
+                    }
+                }
+                $this->redirect('creditos/ver/' . $id);
             }
             
             // Calcular edad
@@ -1150,7 +1151,7 @@ class CreditosController extends Controller {
      * Configuración de motor de reglas de crédito
      */
     public function motorReglas() {
-        $this->requireAuth(['administrador']);
+        $this->requireRole(['administrador', 'programador']);
         
         $politicas = $this->db->fetchAll(
             "SELECT pc.*, pf.nombre as producto_nombre
@@ -1169,6 +1170,7 @@ class CreditosController extends Controller {
      * Ejecución de políticas de crédito
      */
     public function ejecutarPoliticas($credito_id) {
+        $this->requireModulo('creditos');
         $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$credito_id]);
         
         if (!$credito) {
@@ -1220,6 +1222,7 @@ class CreditosController extends Controller {
      * Documentación de garantías y avales
      */
     public function garantiasAvales($credito_id) {
+        $this->requireModulo('creditos');
         $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$credito_id]);
         
         if (!$credito) {
@@ -1284,7 +1287,7 @@ class CreditosController extends Controller {
      * Gestión de comité de crédito
      */
     public function comite() {
-        $this->requireAuth(['administrador', 'operativo']);
+        $this->requireRole(['administrador', 'operativo', 'programador']);
         
         // Solicitudes pendientes de revisión
         $solicitudes = $this->db->fetchAll(
@@ -1307,6 +1310,7 @@ class CreditosController extends Controller {
      * Autorización y rechazo de solicitudes (ampliación del método autorizar)
      */
     public function rechazar($id) {
+        $this->requireRole(['administrador']);
         $credito = $this->db->fetch("SELECT * FROM creditos WHERE id = ?", [$id]);
         
         if (!$credito) {
@@ -1345,5 +1349,12 @@ class CreditosController extends Controller {
             'pageTitle' => 'Rechazar Solicitud',
             'credito' => $credito
         ]);
+    }
+
+    private function soloCreditoPropio($socioId) {
+        if (self::esAfiliado() && $this->getSocioIdForCurrentUser() !== (int)$socioId) {
+            $this->setFlash('error', 'No tienes permiso para ver este crédito');
+            $this->redirect('creditos');
+        }
     }
 }

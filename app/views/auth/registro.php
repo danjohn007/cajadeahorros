@@ -35,6 +35,7 @@ $whatsappNumero = getConfig('chatbot_whatsapp_numero', '');
             background-color: <?= htmlspecialchars($colorPrimario) ?>;
         }
     </style>
+    <script src="<?= BASE_URL ?>/public/js/password.js?v=<?= filemtime(ROOT_PATH . '/public/js/password.js') ?>" defer></script>
 </head>
 <body>
 <div class="min-h-screen flex items-center justify-center login-gradient py-8">

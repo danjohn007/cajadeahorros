@@ -9,7 +9,7 @@ require_once CORE_PATH . '/Controller.php';
 class MembresiasController extends Controller {
     
     public function index() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $page = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;
         $perPage = 20;
@@ -157,7 +157,7 @@ class MembresiasController extends Controller {
     }
     
     public function ver() {
-        $this->requireAuth();
+        $this->requireInterno();
         
         $id = (int)($this->params['id'] ?? 0);
         

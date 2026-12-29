@@ -1,76 +1,29 @@
 <?php
-/**
- * Vista de Estrategias de Cobranza
- */
+/** Estrategias de cobranza con la cartera vencida actual de cada tramo */
+$estrategias = [
+    ['Llamadas', '1 a 30 días', 'fa-phone', ['Contacto el primer día de mora', 'Seguimiento cada 3 días', 'Recordatorios de pago']],
+    ['Notificaciones', '31 a 60 días', 'fa-envelope', ['Avisos por correo y SMS', 'Notificación formal', 'Propuesta de convenio']],
+    ['Visitas', '61 a 90 días', 'fa-home', ['Visita domiciliaria programada', 'Negociación directa', 'Convenio de pagos']],
+    ['Legal', 'más de 90 días', 'fa-gavel', ['Requerimiento legal', 'Proceso judicial', 'Recuperación de garantías']],
+];
 ?>
-<div class="container mx-auto px-4 py-6">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Estrategias de Cobranza</h1>
-        <a href="<?= BASE_URL ?>/cobranza" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
-            <i class="fas fa-arrow-left mr-2"></i>Regresar
-        </a>
+<div class="max-w-4xl mx-auto space-y-4">
+    <div class="flex justify-between items-center">
+        <p class="text-gray-600">Guía de gestión según los días de atraso. Las acciones las realiza el personal de cobranza.</p>
+        <a href="<?= BASE_URL ?>/cobranza" class="text-gray-600 hover:text-gray-800 whitespace-nowrap"><i class="fas fa-arrow-left mr-2"></i>Regresar</a>
     </div>
-
-    <div class="bg-white rounded-lg shadow p-6">
-        <h2 class="text-lg font-semibold mb-4">Configuración de Estrategias</h2>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="border rounded-lg p-4">
-                <h3 class="font-semibold text-gray-700 mb-2">
-                    <i class="fas fa-phone text-blue-600 mr-2"></i>Estrategia de Llamadas
-                </h3>
-                <p class="text-sm text-gray-600 mb-3">Gestión telefónica para créditos en mora temprana (1-30 días)</p>
-                <ul class="text-sm text-gray-600 space-y-1">
-                    <li>• Contacto inicial al día 1 de mora</li>
-                    <li>• Seguimiento cada 3 días</li>
-                    <li>• Recordatorios de pago</li>
-                </ul>
-            </div>
-
-            <div class="border rounded-lg p-4">
-                <h3 class="font-semibold text-gray-700 mb-2">
-                    <i class="fas fa-envelope text-green-600 mr-2"></i>Estrategia de Notificaciones
-                </h3>
-                <p class="text-sm text-gray-600 mb-3">Envío de notificaciones escritas (31-60 días)</p>
-                <ul class="text-sm text-gray-600 space-y-1">
-                    <li>• Email y SMS automáticos</li>
-                    <li>• Notificación formal</li>
-                    <li>• Propuesta de convenio</li>
-                </ul>
-            </div>
-
-            <div class="border rounded-lg p-4">
-                <h3 class="font-semibold text-gray-700 mb-2">
-                    <i class="fas fa-home text-orange-600 mr-2"></i>Estrategia de Visitas
-                </h3>
-                <p class="text-sm text-gray-600 mb-3">Gestión domiciliaria para mora avanzada (61-90 días)</p>
-                <ul class="text-sm text-gray-600 space-y-1">
-                    <li>• Visita domiciliaria programada</li>
-                    <li>• Negociación directa</li>
-                    <li>• Convenio de pagos</li>
-                </ul>
-            </div>
-
-            <div class="border rounded-lg p-4">
-                <h3 class="font-semibold text-gray-700 mb-2">
-                    <i class="fas fa-gavel text-red-600 mr-2"></i>Estrategia Legal
-                </h3>
-                <p class="text-sm text-gray-600 mb-3">Proceso jurídico para mora crítica (>90 días)</p>
-                <ul class="text-sm text-gray-600 space-y-1">
-                    <li>• Requerimiento legal</li>
-                    <li>• Proceso judicial</li>
-                    <li>• Recuperación de garantías</li>
-                </ul>
-            </div>
-        </div>
-
-        <div class="mt-6 p-4 bg-blue-50 rounded-lg">
-            <h3 class="font-semibold text-blue-800 mb-2">Notas Importantes</h3>
-            <ul class="text-sm text-blue-700 space-y-1">
-                <li>• Las estrategias se aplican automáticamente según los días de mora</li>
-                <li>• Los agentes pueden escalar o cambiar de estrategia según el caso</li>
-                <li>• Se registra toda la gestión realizada en la bitácora del crédito</li>
+    <?php foreach ($estrategias as $i => [$nombre, $rango, $icono, $acciones]): $t = $tramos[$i]; ?>
+    <section class="bg-white rounded-lg shadow p-6 flex flex-wrap justify-between gap-4">
+        <div>
+            <h2 class="text-lg font-semibold text-gray-800"><i class="fas <?= $icono ?> mr-2 text-gray-500"></i><?= $nombre ?> <span class="text-sm font-normal text-gray-500">(<?= $rango ?>)</span></h2>
+            <ul class="list-disc ml-6 mt-2 text-sm text-gray-600">
+                <?php foreach ($acciones as $a): ?><li><?= $a ?></li><?php endforeach; ?>
             </ul>
         </div>
-    </div>
+        <div class="text-right">
+            <p class="text-2xl font-bold text-gray-800"><?= (int)$t['creditos'] ?></p>
+            <p class="text-sm text-gray-500">créditos · $<?= number_format((float)$t['monto'], 2) ?> vencidos</p>
+        </div>
+    </section>
+    <?php endforeach; ?>
 </div>

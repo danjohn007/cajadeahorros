@@ -93,9 +93,11 @@
                         <a href="<?= BASE_URL ?>/creditos/ver/<?= $item['id'] ?>" class="text-blue-600 hover:text-blue-800 mr-2" title="Ver detalle">
                             <i class="fas fa-eye"></i>
                         </a>
+                        <?php if (PAGOS_EN_LINEA): ?>
                         <a href="<?= BASE_URL ?>/pago/enlace/<?= $item['id'] ?>" class="text-green-600 hover:text-green-800 mr-2" title="Generar enlace de pago">
                             <i class="fab fa-paypal"></i>
                         </a>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

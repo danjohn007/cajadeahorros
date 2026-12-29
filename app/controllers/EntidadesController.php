@@ -10,7 +10,7 @@ class EntidadesController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
+        $this->requireModulo('entidades');
     }
 
     /**
@@ -285,6 +285,106 @@ class EntidadesController extends Controller {
             'pageTitle' => 'Reportes de Estructura Organizacional',
             'resumenEmpresas' => $resumenEmpresas,
             'resumenUnidades' => $resumenUnidades
+        ]);
+    }
+
+    public function editarEmpresa($id = null) {
+        $this->editarRegistro('empresas_grupo', $id, 'Editar Empresa', 'editar-empresa', 'entidades/empresas', [
+            'nombre' => ['Nombre', 'text', true], 'nombre_corto' => ['Nombre corto', 'text'],
+            'rfc' => ['RFC', 'text'], 'razon_social' => ['Razón social', 'text'],
+            'direccion' => ['Dirección', 'textarea'], 'telefono' => ['Teléfono', 'text'],
+            'email' => ['Correo', 'email'], 'sitio_web' => ['Sitio web', 'text'],
+            'activo' => ['Activa', 'checkbox']
+        ]);
+    }
+
+    public function editarUnidad($id = null) {
+        $this->editarRegistro('unidades_negocio', $id, 'Editar Unidad de Negocio', 'editar-unidad', 'entidades/unidades', [
+            'nombre' => ['Nombre', 'text', true], 'clave' => ['Clave', 'text'], 'tipo' => ['Tipo', 'text'],
+            'direccion' => ['Dirección', 'textarea'], 'telefono' => ['Teléfono', 'text'],
+            'responsable' => ['Responsable', 'text'], 'activo' => ['Activa', 'checkbox']
+        ]);
+    }
+
+    public function editarPolitica($id = null) {
+        $this->editarRegistro('politicas_credito', $id, 'Editar Política', 'editar-politica', 'entidades/politicas', $this->camposPolitica());
+    }
+
+    public function verPolitica($id = null) {
+        $this->editarRegistro('politicas_credito', $id, 'Detalle de Política', 'ver-politica', 'entidades/politicas', $this->camposPolitica(), true);
+    }
+
+    public function crearPolitica() {
+        $this->editarRegistro('politicas_credito', null, 'Nueva Política', 'crear-politica', 'entidades/politicas', $this->camposPolitica());
+    }
+
+    private function camposPolitica() {
+        return [
+            'nombre' => ['Nombre', 'text', true],
+            'tipo' => ['Tipo (edad, monto, garantia, documentacion)', 'text', true],
+            'descripcion' => ['Descripción', 'textarea'],
+            'valor_min' => ['Valor mínimo', 'number'], 'valor_max' => ['Valor máximo', 'number'],
+            'activo' => ['Activa', 'checkbox']
+        ];
+    }
+
+    /**
+     * Formulario genérico de alta, edición o consulta de un registro
+     */
+    private function editarRegistro($tabla, $id, $titulo, $accion, $volver, $campos, $soloLectura = false) {
+        $alta = $accion === 'crear-politica';
+        $registro = $alta
+            ? ['producto_id' => (int)($_GET['producto_id'] ?? $_POST['producto_id'] ?? 0), 'activo' => 1]
+            : $this->db->fetch("SELECT * FROM {$tabla} WHERE id = ?", [$id]);
+
+        if (!$registro) {
+            $this->setFlash('error', 'Registro no encontrado');
+            $this->redirect($volver);
+        }
+
+        $error = null;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$soloLectura) {
+            $this->validateCsrf();
+            $datos = [];
+            foreach ($campos as $campo => $def) {
+                $valor = trim($_POST[$campo] ?? '');
+                if ($def[1] === 'checkbox') {
+                    $datos[$campo] = isset($_POST[$campo]) ? 1 : 0;
+                } else {
+                    // Los campos vacíos se guardan como NULL (RFC único, valores opcionales)
+                    $datos[$campo] = $valor === '' ? null : $valor;
+                }
+            }
+            try {
+                foreach ($campos as $campo => $def) {
+                    if (!empty($def[2]) && $datos[$campo] === null) {
+                        throw new InvalidArgumentException('Capture el campo ' . $def[0]);
+                    }
+                }
+                if ($alta) {
+                    $datos['producto_id'] = $registro['producto_id'] ?: null;
+                    $id = $this->db->insert($tabla, $datos);
+                } else {
+                    $this->db->update($tabla, $id, $datos);
+                }
+                $this->registrarBitacora($_SESSION['user_id'], $alta ? 'crear_registro' : 'actualizar_registro', "$titulo #$id", $tabla, $id);
+                $this->setFlash('success', 'Cambios guardados correctamente');
+                $this->redirect($volver);
+            } catch (Exception $ex) {
+                error_log('Entidades: ' . $ex->getMessage());
+                $error = $ex instanceof InvalidArgumentException ? $ex->getMessage() : 'No se pudieron guardar los cambios';
+                $registro = array_merge($registro, $datos);
+            }
+        }
+
+        $this->view('entidades/formulario', [
+            'pageTitle' => $titulo,
+            'registro' => $registro,
+            'campos' => $campos,
+            'accion' => $accion . ($id ? '/' . (int)$id : ''),
+            'volver' => $volver,
+            'soloLectura' => $soloLectura,
+            'error' => $error
         ]);
     }
 }

@@ -100,7 +100,7 @@
     <a href="<?= url('cliente/pagar') ?>" class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition text-center">
         <i class="fas fa-money-bill-wave text-3xl text-green-600 mb-2"></i>
         <p class="font-medium">Realizar Pago</p>
-        <p class="text-sm text-gray-500">Pagar en línea</p>
+        <p class="text-sm text-gray-500"><?= PAGOS_EN_LINEA ? 'Pagar en línea' : 'Ver cómo pagar' ?></p>
     </a>
     
     <a href="<?= url('usuarios/perfil') ?>" class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition text-center">

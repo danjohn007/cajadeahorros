@@ -21,11 +21,11 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Monto del Convenio</label>
-                    <input type="number" name="monto" step="0.01" class="w-full border rounded px-3 py-2" required>
+                    <input type="number" name="monto_total" step="0.01" class="w-full border rounded px-3 py-2" required>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Número de Pagos</label>
-                    <input type="number" name="numero_pagos" class="w-full border rounded px-3 py-2" required>
+                    <input type="number" name="numero_cuotas" min="1" class="w-full border rounded px-3 py-2" required>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Fecha Primer Pago</label>

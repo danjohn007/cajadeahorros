@@ -90,7 +90,7 @@
                            class="flex-1 text-center px-3 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50">
                             Ver Detalles
                         </a>
-                        <a href="<?= url('dispositivos/hikvisionConfig/' . $disp['dispositivo_id']) ?>" 
+                        <a href="<?= url('dispositivos/hikvision/' . $disp['dispositivo_id']) ?>" 
                            class="flex-1 text-center px-3 py-2 bg-purple-600 text-white rounded-md text-sm hover:bg-purple-700">
                             <i class="fas fa-cog mr-1"></i>Configurar
                         </a>

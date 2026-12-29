@@ -1,4 +1,4 @@
-<?php if (($_SESSION['user_role'] ?? '') !== 'socios'): ?>
+<?php if (!Controller::esAfiliado()): ?>
 <!-- Stats -->
 <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
     <div class="bg-white rounded-xl shadow-sm p-5 border-l-4 border-purple-500">

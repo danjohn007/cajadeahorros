@@ -84,9 +84,56 @@ abstract class Controller {
         exit;
     }
 
+    /**
+     * Cuentas externas que solo pueden usar ciertos controladores.
+     * Se revisa en requireAuth(), así aplica a todo el sistema.
+     */
+    const ACCESO_EXTERNO = [
+        'cliente' => ['ClienteController', 'PagoController', 'BuroController',
+                      'UsuariosController', 'SoporteController', 'ApiController'],
+        'inversionista' => ['InversionistasController', 'PagoController',
+                            'UsuariosController', 'SoporteController', 'ApiController'],
+    ];
+
     protected function requireAuth() {
         if (!isset($_SESSION['user_id'])) {
             $this->redirect('auth/login');
+        }
+        $rol = $_SESSION['user_role'] ?? '';
+        if (isset(self::ACCESO_EXTERNO[$rol]) && !in_array(get_class($this), self::ACCESO_EXTERNO[$rol])) {
+            $this->redirect($rol === 'cliente' ? 'cliente' : 'usuarios/perfil');
+        }
+    }
+
+    /**
+     * El rol 'socios' es de empleados. La excepción son las cuentas ligadas a un socio
+     * (usuarios_socios), que el sistema crea para afiliados: esas solo ven lo suyo.
+     */
+    public static function esAfiliado() {
+        static $cache = [];
+        if (($_SESSION['user_role'] ?? '') !== 'socios') return false;
+        $id = $_SESSION['user_id'] ?? 0;
+        if (!isset($cache[$id])) {
+            $cache[$id] = (bool)Database::getInstance()->fetch(
+                "SELECT socio_id FROM usuarios_socios WHERE usuario_id = :id LIMIT 1", ['id' => $id]
+            );
+        }
+        return $cache[$id];
+    }
+
+    /** Rol para decidir permisos: un afiliado nunca cuenta como el empleado 'socios' */
+    public static function rolEfectivo() {
+        return self::esAfiliado() ? 'afiliado' : ($_SESSION['user_role'] ?? '');
+    }
+
+    /**
+     * Solo personal interno: excluye afiliados, clientes e inversionistas
+     */
+    protected function requireInterno() {
+        $this->requireAuth();
+        if (in_array(self::rolEfectivo(), ['afiliado', 'cliente', 'inversionista'])) {
+            $this->setFlash('error', 'No tienes permiso para acceder a esta información');
+            $this->redirect('dashboard');
         }
     }
 
@@ -95,7 +142,48 @@ abstract class Controller {
         if (!is_array($roles)) {
             $roles = [$roles];
         }
-        if (!in_array($_SESSION['user_role'], $roles)) {
+        if (!in_array(self::rolEfectivo(), $roles)) {
+            $this->redirect('dashboard?error=acceso_denegado');
+        }
+    }
+
+    /**
+     * Permisos por módulo.
+     * 'editan' puede ver y modificar; 'consultan' solo puede ver (peticiones GET).
+     * Los afiliados, clientes e inversionistas no entran.
+     */
+    const PERMISOS = [
+        'cartera'    => ['editan' => ['administrador', 'operativo', 'programador', 'cobranza', 'creditos'],
+                         'consultan' => ['consulta', 'socios', 'presidencia', 'contabilidad', 'auditoria']],
+        'cobranza'   => ['editan' => ['administrador', 'operativo', 'programador', 'cobranza'],
+                         'consultan' => ['consulta', 'socios', 'presidencia', 'contabilidad', 'auditoria']],
+        'creditos'   => ['editan' => ['administrador', 'operativo', 'programador', 'creditos'],
+                         'consultan' => ['consulta', 'socios', 'presidencia', 'contabilidad', 'auditoria']],
+        'solicitudes' => ['editan' => ['administrador', 'operativo', 'programador', 'creditos'],
+                         'consultan' => ['consulta', 'socios', 'presidencia', 'contabilidad', 'auditoria']],
+        'dispersion' => ['editan' => ['administrador', 'operativo', 'programador', 'creditos', 'tesoreria'],
+                         'consultan' => ['consulta', 'socios', 'presidencia', 'contabilidad', 'auditoria']],
+        'entidades'  => ['editan' => ['administrador', 'operativo', 'programador'], 'consultan' => []],
+        'productos-financieros' => ['editan' => ['administrador', 'operativo', 'programador'], 'consultan' => []],
+        'tesoreria'  => ['editan' => ['administrador', 'operativo', 'programador', 'tesoreria'], 'consultan' => []],
+    ];
+
+    public static function puedeVer($modulo, $rol) {
+        $p = self::PERMISOS[$modulo] ?? null;
+        if ($p !== null && $rol === 'socios' && self::esAfiliado()) return false;
+        return $p === null || in_array($rol, $p['editan']) || in_array($rol, $p['consultan']);
+    }
+
+    protected function requireModulo($modulo) {
+        $this->requireAuth();
+        $rol = self::rolEfectivo();
+        $soloLectura = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
+        $roles = self::PERMISOS[$modulo]['editan'];
+        if ($soloLectura) {
+            $roles = array_merge($roles, self::PERMISOS[$modulo]['consultan']);
+        }
+        if (!in_array($rol, $roles)) {
+            $this->setFlash('error', 'No tienes permiso para realizar esta acción');
             $this->redirect('dashboard?error=acceso_denegado');
         }
     }

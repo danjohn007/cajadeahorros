@@ -11,9 +11,6 @@
             <button onclick="window.history.back()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
                 <i class="fas fa-arrow-left mr-2"></i>Ver Historial
             </button>
-            <button class="bg-primary-800 hover:bg-primary-700 text-white px-4 py-2 rounded">
-                <i class="fas fa-save mr-2"></i>Guardar y Continuar
-            </button>
         </div>
     </div>
 
@@ -210,9 +207,6 @@
                 </div>
 
                 <div class="mt-4">
-                    <button type="button" class="text-blue-600 hover:text-blue-800 text-sm">
-                        <i class="fas fa-map-marker-alt mr-1"></i>Validar Ubicación
-                    </button>
                 </div>
             </div>
         </div>
@@ -351,9 +345,6 @@
                 </div>
 
                 <div class="mt-4">
-                    <button type="button" class="text-blue-600 hover:text-blue-800 text-sm">
-                        <i class="fas fa-building mr-1"></i>Validar Empresa
-                    </button>
                 </div>
             </div>
         </div>
@@ -441,9 +432,6 @@
                 </div>
 
                 <div class="mt-4 flex space-x-2">
-                    <button type="button" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
-                        <i class="fas fa-sync-alt mr-2"></i>Actualizar
-                    </button>
                 </div>
             </div>
         </div>
@@ -454,12 +442,6 @@
                 <i class="fas fa-times mr-2"></i>Cancelar
             </button>
             <div class="flex space-x-2">
-                <button type="button" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded">
-                    <i class="fas fa-save mr-2"></i>Guardar Borrador
-                </button>
-                <button type="button" class="bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-2 rounded">
-                    <i class="fas fa-user mr-2"></i>Solicitar Información Adicional
-                </button>
                 <button type="submit" class="bg-primary-800 hover:bg-primary-700 text-white px-6 py-2 rounded">
                     <i class="fas fa-arrow-right mr-2"></i>Completar Captura
                 </button>

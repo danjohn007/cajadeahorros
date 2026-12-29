@@ -49,9 +49,11 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">$<?= number_format($credito['monto_vencido'] ?? 0, 2) ?></td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                        <form method="POST" action="<?= BASE_URL ?>/cobranza/asignar/<?= $credito['id'] ?>" class="inline">
+                        <form method="POST" id="asignar-<?= $credito['id'] ?>" action="<?= BASE_URL ?>/cobranza/agentes">
+                            <input type="hidden" name="credito_id" value="<?= $credito['id'] ?>">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
-                            <select name="agente_id" class="border rounded px-2 py-1">
+                            </form>
+                            <select name="usuario_id" form="asignar-<?= $credito['id'] ?>" class="border rounded px-2 py-1" required>
                                 <option value="">Seleccionar</option>
                                 <?php foreach ($agentes as $agente): ?>
                                 <option value="<?= $agente['id'] ?>">
@@ -61,10 +63,9 @@
                             </select>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">
-                            <button type="submit" class="bg-primary-800 hover:bg-primary-700 text-white px-3 py-1 rounded text-sm">
+                            <button type="submit" form="asignar-<?= $credito['id'] ?>" class="bg-primary-800 hover:bg-primary-700 text-white px-3 py-1 rounded text-sm">
                                 Asignar
                             </button>
-                        </form>
                     </td>
                 </tr>
                 <?php endforeach; ?>

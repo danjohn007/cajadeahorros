@@ -10,7 +10,7 @@ class DispersionController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
+        $this->requireModulo('dispersion');
     }
 
     /**
@@ -51,7 +51,15 @@ class DispersionController extends Controller {
                 $numero_contrato = $_POST['numero_contrato'] ?? '';
                 $numero_pagare = $_POST['numero_pagare'] ?? '';
                 
+                $notas = array_filter([
+                    $credito['observaciones'] ?? '',
+                    !empty($_POST['cuenta_dispersion']) ? 'Cuenta de dispersión: ' . $_POST['cuenta_dispersion'] : '',
+                    !empty($_POST['metodo_dispersion']) ? 'Método de dispersión: ' . $_POST['metodo_dispersion'] : '',
+                    trim($_POST['observaciones'] ?? '')
+                ]);
+                
                 $this->db->update('creditos', $id, [
+                    'observaciones' => implode("\n", $notas),
                     'estatus' => 'formalizado',
                     'fecha_formalizacion' => $fecha_formalizacion,
                     'numero_contrato' => $numero_contrato,

@@ -86,7 +86,7 @@ class ClienteController extends Controller {
              FROM amortizacion a
              JOIN creditos c ON a.credito_id = c.id
              WHERE c.socio_id = :socio_id 
-             AND (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+             AND (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))
              ORDER BY a.fecha_vencimiento ASC",
             ['socio_id' => $this->socioId]
         );
@@ -255,9 +255,9 @@ class ClienteController extends Controller {
         // Obtener créditos activos con saldo
         $creditos = $this->db->fetchAll(
             "SELECT c.*, tc.nombre as tipo_credito,
-                    (SELECT SUM(monto_total) FROM amortizacion 
+                    (SELECT SUM(monto_total - COALESCE(monto_pagado, 0)) FROM amortizacion 
                      WHERE credito_id = c.id 
-                     AND (estatus = 'vencido' OR (estatus = 'pendiente' AND fecha_vencimiento <= CURDATE()))) as monto_vencido
+                     AND (estatus = 'vencido' OR (estatus IN ('pendiente','parcial') AND fecha_vencimiento <= CURDATE()))) as monto_vencido
              FROM creditos c
              JOIN tipos_credito tc ON c.tipo_credito_id = tc.id
              WHERE c.socio_id = :socio_id AND c.estatus IN ('activo', 'formalizado') AND c.saldo_actual > 0
@@ -277,7 +277,7 @@ class ClienteController extends Controller {
             $pagosVencidosPorCredito[$credito['id']] = $this->db->fetchAll(
                 "SELECT * FROM amortizacion 
                  WHERE credito_id = :credito_id 
-                 AND (estatus = 'vencido' OR (estatus = 'pendiente' AND fecha_vencimiento <= CURDATE()))
+                 AND (estatus = 'vencido' OR (estatus IN ('pendiente','parcial') AND fecha_vencimiento <= CURDATE()))
                  ORDER BY numero_pago",
                 ['credito_id' => $credito['id']]
             );
@@ -292,7 +292,7 @@ class ClienteController extends Controller {
             'creditos' => $creditos,
             'deudaTotal' => $deudaTotal,
             'pagosVencidosPorCredito' => $pagosVencidosPorCredito,
-            'paypalEnabled' => $paypalEnabled && !empty($paypalClientId)
+            'paypalEnabled' => PAGOS_EN_LINEA && $paypalEnabled && !empty($paypalClientId)
         ]);
     }
     
@@ -300,6 +300,11 @@ class ClienteController extends Controller {
      * Procesar pago PayPal desde el portal del cliente
      */
     public function procesarPago() {
+        if (!PAGOS_EN_LINEA) {
+            $this->json(['success' => false, 'message' => 'Los pagos en línea no están disponibles por el momento'], 503);
+            return;
+        }
+        
         if (!$this->socioId) {
             $this->json(['success' => false, 'message' => 'No autorizado'], 401);
             return;
@@ -360,93 +365,10 @@ class ClienteController extends Controller {
         try {
             $this->db->beginTransaction();
             
-            // Get pending/overdue payments for this credit
-            $pagosVencidos = $this->db->fetchAll(
-                "SELECT * FROM amortizacion 
-                 WHERE credito_id = :credito_id 
-                 AND (estatus = 'vencido' OR (estatus = 'pendiente' AND fecha_vencimiento <= CURDATE()))
-                 ORDER BY numero_pago ASC",
-                ['credito_id' => $credito['id']]
-            );
-            
-            $montoRestante = $monto;
-            $pagosRealizados = 0;
-            $capitalPagado = 0;
-            
-            // Process payments in order
-            if ($tipo === 'vencido') {
-                // Pay only overdue payments
-                foreach ($pagosVencidos as $pago) {
-                    if ($montoRestante >= $pago['monto_total']) {
-                        // Full payment for this installment
-                        $this->db->insert('pagos_credito', [
-                            'credito_id' => $credito['id'],
-                            'amortizacion_id' => $pago['id'],
-                            'monto' => $pago['monto_total'],
-                            'monto_capital' => $pago['monto_capital'],
-                            'monto_interes' => $pago['monto_interes'],
-                            'fecha_pago' => date('Y-m-d H:i:s'),
-                            'origen' => 'paypal',
-                            'referencia' => $transactionId
-                        ]);
-                        
-                        $this->db->update('amortizacion', [
-                            'fecha_pago' => date('Y-m-d'),
-                            'monto_pagado' => $pago['monto_total'],
-                            'estatus' => 'pagado'
-                        ], 'id = :id', ['id' => $pago['id']]);
-                        
-                        $montoRestante -= $pago['monto_total'];
-                        $capitalPagado += $pago['monto_capital'];
-                        $pagosRealizados++;
-                    }
-                }
-            } else {
-                // Total liquidation - pay all pending
-                $todosPendientes = $this->db->fetchAll(
-                    "SELECT * FROM amortizacion 
-                     WHERE credito_id = :credito_id 
-                     AND estatus IN ('pendiente', 'vencido')
-                     ORDER BY numero_pago ASC",
-                    ['credito_id' => $credito['id']]
-                );
-                
-                foreach ($todosPendientes as $pago) {
-                    if ($montoRestante >= $pago['monto_total']) {
-                        $this->db->insert('pagos_credito', [
-                            'credito_id' => $credito['id'],
-                            'amortizacion_id' => $pago['id'],
-                            'monto' => $pago['monto_total'],
-                            'monto_capital' => $pago['monto_capital'],
-                            'monto_interes' => $pago['monto_interes'],
-                            'fecha_pago' => date('Y-m-d H:i:s'),
-                            'origen' => 'paypal',
-                            'referencia' => $transactionId
-                        ]);
-                        
-                        $this->db->update('amortizacion', [
-                            'fecha_pago' => date('Y-m-d'),
-                            'monto_pagado' => $pago['monto_total'],
-                            'estatus' => 'pagado'
-                        ], 'id = :id', ['id' => $pago['id']]);
-                        
-                        $montoRestante -= $pago['monto_total'];
-                        $capitalPagado += $pago['monto_capital'];
-                        $pagosRealizados++;
-                    }
-                }
-            }
-            
-            // Update credit balance
-            $nuevoSaldo = $credito['saldo_actual'] - $capitalPagado;
-            $nuevoPagosRealizados = $credito['pagos_realizados'] + $pagosRealizados;
-            $nuevoEstatus = $nuevoSaldo <= 0 ? 'liquidado' : 'activo';
-            
-            $this->db->update('creditos', [
-                'saldo_actual' => max(0, $nuevoSaldo),
-                'pagos_realizados' => $nuevoPagosRealizados,
-                'estatus' => $nuevoEstatus
-            ], 'id = :id', ['id' => $credito['id']]);
+            // Si solo paga lo vencido, las cuotas vencidas van primero (ya son las más antiguas)
+            $resultado = aplicarPagoCredito($this->db, $credito['id'], $monto, [
+                'origen' => 'paypal', 'referencia' => $transactionId
+            ]);
             
             // Register PayPal payment record with all fields
             $this->db->insert('pagos_online', [
@@ -459,8 +381,8 @@ class ClienteController extends Controller {
                 'fecha_pago' => date('Y-m-d H:i:s'),
                 'datos_respuesta' => json_encode([
                     'tipo' => $tipo,
-                    'pagos_procesados' => $pagosRealizados,
-                    'capital_pagado' => $capitalPagado
+                    'aplicado' => $resultado['aplicado'],
+                    'sin_aplicar' => $resultado['sobrante']
                 ])
             ]);
             
@@ -642,7 +564,7 @@ class ClienteController extends Controller {
             $pendientes = $this->db->fetchAll(
                 "SELECT * FROM amortizacion 
                  WHERE credito_id = :credito_id 
-                 AND estatus IN ('pendiente', 'vencido')
+                 AND estatus IN ('pendiente', 'vencido', 'parcial')
                  ORDER BY numero_pago LIMIT 3",
                 ['credito_id' => $credito['id']]
             );

@@ -47,7 +47,7 @@
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap">$<?= number_format($credito['monto_vencido'] ?? 0, 2) ?></td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">
-                        <a href="<?= BASE_URL ?>/cobranza/gestionar/<?= $credito['id'] ?>" class="text-blue-600 hover:text-blue-900 mr-3">
+                        <a href="<?= BASE_URL ?>/cobranza/convenios/<?= $credito['id'] ?>" class="text-blue-600 hover:text-blue-900 mr-3">
                             <i class="fas fa-phone"></i> Gestionar
                         </a>
                         <a href="<?= BASE_URL ?>/creditos/ver/<?= $credito['id'] ?>" class="text-green-600 hover:text-green-900">

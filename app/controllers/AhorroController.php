@@ -12,7 +12,7 @@ class AhorroController extends Controller {
         $this->requireAuth();
         
         // Users with 'socios' role may only view their own savings account
-        if ($_SESSION['user_role'] === 'socios') {
+        if (self::esAfiliado()) {
             $socioId = $this->getSocioIdForCurrentUser();
             if ($socioId) {
                 $this->redirect('ahorro/socio/' . $socioId);
@@ -81,7 +81,7 @@ class AhorroController extends Controller {
         $socioId = $this->params['id'] ?? 0;
         
         // Users with 'socios' role may only view their own savings account
-        if ($_SESSION['user_role'] === 'socios') {
+        if (self::esAfiliado()) {
             $linkedSocioId = $this->getSocioIdForCurrentUser();
             if (!$linkedSocioId || (int)$linkedSocioId !== (int)$socioId) {
                 $this->setFlash('error', 'No tienes permisos para ver esta cuenta');
@@ -317,7 +317,7 @@ class AhorroController extends Controller {
         }
         
         // Users with 'socios' role may only view their own account history
-        if ($_SESSION['user_role'] === 'socios') {
+        if (self::esAfiliado()) {
             $linkedSocioId = $this->getSocioIdForCurrentUser();
             if (!$linkedSocioId || (int)$linkedSocioId !== (int)$cuenta['socio_id']) {
                 $this->setFlash('error', 'No tienes permisos para ver este historial');
@@ -400,7 +400,7 @@ class AhorroController extends Controller {
         }
         
         // Users with 'socios' role may only view their own cardex
-        if ($_SESSION['user_role'] === 'socios') {
+        if (self::esAfiliado()) {
             $linkedSocioId = $this->getSocioIdForCurrentUser();
             if (!$linkedSocioId || (int)$linkedSocioId !== (int)$cuenta['socio_id']) {
                 $this->setFlash('error', 'No tienes permisos para ver este cardex');

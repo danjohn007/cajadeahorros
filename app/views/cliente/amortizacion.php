@@ -73,7 +73,7 @@
             <tbody class="bg-white divide-y divide-gray-200">
                 <?php foreach ($amortizacion as $pago): 
                     $esVencido = $pago['estatus'] === 'vencido' || 
-                                 ($pago['estatus'] === 'pendiente' && $pago['fecha_vencimiento'] < date('Y-m-d'));
+                                 (in_array($pago['estatus'], ['pendiente', 'parcial']) && $pago['fecha_vencimiento'] < date('Y-m-d'));
                     
                     $rowClass = '';
                     if ($pago['estatus'] === 'pagado') {

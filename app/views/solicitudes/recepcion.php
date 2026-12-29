@@ -30,7 +30,7 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Producto Financiero</label>
-                    <select name="producto_id" class="w-full border rounded px-3 py-2" required>
+                    <select name="producto_financiero_id" class="w-full border rounded px-3 py-2" required>
                         <option value="">Seleccionar producto</option>
                         <?php foreach ($productos as $producto): ?>
                         <option value="<?= $producto['id'] ?>">
@@ -47,12 +47,12 @@
 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">Plazo (meses)</label>
-                    <input type="number" name="plazo" class="w-full border rounded px-3 py-2" required>
+                    <input type="number" name="plazo_meses" class="w-full border rounded px-3 py-2" required>
                 </div>
 
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Destino del Crédito</label>
-                    <textarea name="destino" rows="3" class="w-full border rounded px-3 py-2" required></textarea>
+                    <textarea name="destino_credito" rows="3" class="w-full border rounded px-3 py-2" required></textarea>
                 </div>
 
                 <div class="md:col-span-2">

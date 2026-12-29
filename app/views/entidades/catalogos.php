@@ -30,7 +30,7 @@
                 <?php endforeach; ?>
                 <?php endif; ?>
             </div>
-            <a href="<?= BASE_URL ?>/productos_financieros" class="mt-4 inline-block text-blue-600 hover:text-blue-900 text-sm">
+            <a href="<?= BASE_URL ?>/productos-financieros" class="mt-4 inline-block text-blue-600 hover:text-blue-900 text-sm">
                 <i class="fas fa-arrow-right mr-1"></i>Ver todos los productos
             </a>
         </div>

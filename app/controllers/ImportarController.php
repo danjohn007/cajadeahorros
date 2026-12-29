@@ -674,7 +674,10 @@ class ImportarController extends Controller {
             $socioId = $this->db->lastInsertId();
 
             // Crear cuenta de ahorro automáticamente
-            $numeroCuenta = 'AHO-' . str_pad($socioId, 4, '0', STR_PAD_LEFT);
+            $maxCuenta = $this->db->fetch(
+                "SELECT MAX(CAST(SUBSTRING(numero_cuenta, 5) AS UNSIGNED)) AS max_num
+             FROM cuentas_ahorro WHERE numero_cuenta REGEXP '^AHO-[0-9]+$'");
+            $numeroCuenta = 'AHO-' . str_pad(((int)($maxCuenta['max_num'] ?? 0)) + 1, 4, '0', STR_PAD_LEFT);
             $this->db->insert('cuentas_ahorro', [
                 'socio_id'      => $socioId,
                 'numero_cuenta' => $numeroCuenta,
@@ -1327,50 +1330,35 @@ class ImportarController extends Controller {
             $fechaTs = strtotime($fechaPago);
             $fechaFormateada = ($fechaTs !== false) ? date('Y-m-d', $fechaTs) : date('Y-m-d');
             
-            $pagoId = $this->db->insert('pagos_credito', [
-                'credito_id'   => $credito['id'],
-                'monto'        => $monto,
-                'fecha_pago'   => $fechaFormateada . ' 00:00:00',
-                'origen'       => $metodoPago,
-                'referencia'   => $referencia,
-                'usuario_id'   => $_SESSION['user_id'],
-                'observaciones' => $observaciones
-            ]);
-            
-            // Actualizar saldo del crédito
-            $nuevoSaldo = max(0, (float)$credito['saldo_actual'] - $monto);
-            $nuevosPagos = (int)$credito['pagos_realizados'] + 1;
-            
-            $updateData = [
-                'saldo_actual'     => $nuevoSaldo,
-                'pagos_realizados' => $nuevosPagos
-            ];
-            if ($nuevoSaldo <= 0) {
-                $updateData['estatus'] = 'liquidado';
-                $updateData['fecha_ultimo_pago'] = $fechaFormateada;
-            }
-            
-            $this->db->update('creditos', $updateData, 'id = :id', ['id' => $credito['id']]);
-            
-            // Marcar la cuota de amortización pendiente más próxima como pagada
-            $amortizacion = $this->db->fetch(
-                "SELECT id FROM amortizacion
-                 WHERE credito_id = :cid AND estatus IN ('pendiente','vencido')
-                 ORDER BY numero_pago ASC LIMIT 1",
-                ['cid' => $credito['id']]
+            $tieneCuotas = $this->db->fetch(
+                "SELECT id FROM amortizacion WHERE credito_id = :cid LIMIT 1", ['cid' => $credito['id']]
             );
-            if ($amortizacion) {
-                $this->db->update('amortizacion', [
-                    'estatus'      => 'pagado',
-                    'fecha_pago'   => $fechaFormateada,
-                    'monto_pagado' => $monto
-                ], 'id = :id', ['id' => $amortizacion['id']]);
-                
-                $this->db->update('pagos_credito',
-                    ['amortizacion_id' => $amortizacion['id']],
-                    'id = :id',
-                    ['id' => $pagoId]
-                );
+            
+            if ($tieneCuotas) {
+                $pendiente = saldoCuotas($this->db, $credito['id']);
+                if ($monto > $pendiente) {
+                    throw new Exception('El monto supera lo que falta por pagar (' . number_format($pendiente, 2) . ')');
+                }
+                $resultado = aplicarPagoCredito($this->db, $credito['id'], $monto, [
+                    'origen' => $metodoPago, 'referencia' => $referencia, 'fecha' => $fechaFormateada,
+                    'usuario_id' => $_SESSION['user_id'], 'observaciones' => $observaciones
+                ]);
+                $pagoId = $resultado['pagos'][0] ?? null;
+            } else {
+                // Crédito sin tabla de amortización: solo se descuenta del saldo
+                $pagoId = $this->db->insert('pagos_credito', [
+                    'credito_id' => $credito['id'], 'monto' => $monto,
+                    'fecha_pago' => $fechaFormateada . ' 00:00:00', 'origen' => $metodoPago,
+                    'referencia' => $referencia, 'usuario_id' => $_SESSION['user_id'],
+                    'observaciones' => $observaciones
+                ]);
+                $nuevoSaldo = max(0, (float)$credito['saldo_actual'] - $monto);
+                $updateData = ['saldo_actual' => $nuevoSaldo, 'pagos_realizados' => (int)$credito['pagos_realizados'] + 1];
+                if ($nuevoSaldo <= 0) {
+                    $updateData['estatus'] = 'liquidado';
+                    $updateData['fecha_ultimo_pago'] = $fechaFormateada;
+                }
+                $this->db->update('creditos', $updateData, 'id = :id', ['id' => $credito['id']]);
             }
             
             $this->db->insert('importaciones_detalle', [

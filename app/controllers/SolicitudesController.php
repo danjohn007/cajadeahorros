@@ -10,7 +10,7 @@ class SolicitudesController extends Controller {
     
     public function __construct() {
         parent::__construct();
-        $this->requireAuth();
+        $this->requireModulo('solicitudes');
     }
 
     /**
@@ -82,6 +82,7 @@ class SolicitudesController extends Controller {
                     'monto_solicitado' => $monto_solicitado,
                     'plazo_meses' => $plazo_meses,
                     'destino_credito' => $destino_credito,
+                    'observaciones' => trim($_POST['observaciones'] ?? ''),
                     'estatus' => 'solicitud',
                     'fecha_solicitud' => date('Y-m-d'),
                     'tipo_credito_id' => 1
@@ -194,6 +195,12 @@ class SolicitudesController extends Controller {
             return;
         }
         
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
+            $this->guardarDocumento((int)$solicitud['id']);
+            $this->redirect('solicitudes/expediente/' . (int)$solicitud['id']);
+        }
+        
         // Obtener documentos
         $documentos = $this->db->fetchAll(
             "SELECT * FROM documentos_credito WHERE credito_id = ? ORDER BY fecha_subida DESC",
@@ -232,12 +239,11 @@ class SolicitudesController extends Controller {
                     $solicitud_id
                 );
                 
-                $this->jsonResponse(['success' => true]);
-                return;
+                $this->setFlash('success', 'Promotor asignado correctamente');
             } catch (Exception $e) {
-                $this->jsonResponse(['success' => false, 'message' => $e->getMessage()], 400);
-                return;
+                $this->setFlash('error', 'No se pudo asignar el promotor: ' . $e->getMessage());
             }
+            $this->redirect('solicitudes/asignacion');
         }
         
         // Listar solicitudes sin asignar
@@ -260,5 +266,69 @@ class SolicitudesController extends Controller {
             'solicitudes' => $solicitudes,
             'promotores' => $promotores
         ]);
+    }
+
+    private function guardarDocumento($creditoId) {
+        $archivo = $_FILES['documento'] ?? null;
+        $extensiones = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'];
+
+        if (!$archivo || $archivo['error'] !== UPLOAD_ERR_OK || $archivo['size'] > 5 * 1024 * 1024) {
+            $this->setFlash('error', 'No se pudo recibir el archivo (máximo 5 MB)');
+            return;
+        }
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($archivo['tmp_name']);
+        if (!isset($extensiones[$mime])) {
+            $this->setFlash('error', 'Solo se permiten archivos JPG, PNG o PDF');
+            return;
+        }
+
+        $base = UPLOADS_PATH . '/expedientes';
+        $carpeta = $base . '/' . $creditoId;
+        if (!is_dir($carpeta) && !mkdir($carpeta, 0755, true)) {
+            $this->setFlash('error', 'No se pudo crear la carpeta del expediente');
+            return;
+        }
+        // Los documentos solo se entregan a través del sistema, nunca por URL directa
+        if (!file_exists($base . '/.htaccess')) {
+            file_put_contents($base . '/.htaccess', "<FilesMatch \".*\">\n    Require all denied\n</FilesMatch>\n");
+        }
+
+        $nombre = bin2hex(random_bytes(16)) . '.' . $extensiones[$mime];
+        if (!move_uploaded_file($archivo['tmp_name'], $carpeta . '/' . $nombre)) {
+            $this->setFlash('error', 'No se pudo guardar el archivo');
+            return;
+        }
+
+        $tipos = ['identificacion', 'comprobante_domicilio', 'comprobante_ingresos', 'otro'];
+        $this->db->insert('documentos_credito', [
+            'credito_id' => $creditoId,
+            'tipo' => in_array($_POST['tipo'] ?? '', $tipos) ? $_POST['tipo'] : 'otro',
+            'nombre_archivo' => mb_substr(basename($archivo['name']), 0, 250),
+            'ruta_archivo' => 'uploads/expedientes/' . $creditoId . '/' . $nombre,
+            'fecha_subida' => date('Y-m-d H:i:s'),
+            'usuario_id' => $_SESSION['user_id']
+        ]);
+        $this->registrarBitacora($_SESSION['user_id'], 'subir_documento', "Documento agregado al crédito #$creditoId", 'documentos_credito', $creditoId);
+        $this->setFlash('success', 'Documento guardado');
+    }
+
+    /**
+     * Descarga de un documento del expediente
+     */
+    public function documento($id = null) {
+        $doc = $this->db->fetch("SELECT * FROM documentos_credito WHERE id = ?", [$id]);
+        $ruta = $doc ? realpath(ROOT_PATH . '/' . $doc['ruta_archivo']) : false;
+        $permitida = realpath(UPLOADS_PATH);
+
+        if (!$ruta || !$permitida || strpos($ruta, $permitida . DIRECTORY_SEPARATOR) !== 0) {
+            $this->setFlash('error', 'No se encontró el documento');
+            $this->redirect('solicitudes');
+        }
+
+        header('Content-Type: ' . (new finfo(FILEINFO_MIME_TYPE))->file($ruta));
+        header('Content-Disposition: attachment; filename="' . str_replace(['"', "\r", "\n"], '', $doc['nombre_archivo']) . '"');
+        header('Content-Length: ' . filesize($ruta));
+        readfile($ruta);
+        exit;
     }
 }

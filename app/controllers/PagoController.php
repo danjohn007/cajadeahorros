@@ -8,6 +8,25 @@ require_once CORE_PATH . '/Controller.php';
 
 class PagoController extends Controller {
     
+    const NO_DISPONIBLE = 'Los pagos en línea no están disponibles por el momento. Acude a nuestras oficinas para realizar tu pago.';
+    
+    public function __construct($params = []) {
+        parent::__construct($params);
+        if (PAGOS_EN_LINEA) return;
+        
+        $accion = $this->params['action'] ?? '';
+        if ($accion === 'procesar') {
+            $this->json(['success' => false, 'message' => self::NO_DISPONIBLE], 503);
+            exit;
+        }
+        if ($accion === 'publico') {
+            $this->view('pago/error', ['pageTitle' => 'Pago no disponible', 'mensaje' => self::NO_DISPONIBLE]);
+            exit;
+        }
+        $this->setFlash('error', 'Los pagos en línea están desactivados');
+        $this->redirect('dashboard');
+    }
+    
     /**
      * Generates a payment link for a credit
      */
@@ -83,7 +102,7 @@ class PagoController extends Controller {
              FROM amortizacion a
              JOIN creditos c ON a.credito_id = c.id
              JOIN socios s ON c.socio_id = s.id
-             WHERE a.id = :id AND a.estatus IN ('pendiente', 'vencido')",
+             WHERE a.id = :id AND a.estatus <> 'pagado'",
             ['id' => $amortizacionId]
         );
         
@@ -98,7 +117,7 @@ class PagoController extends Controller {
             'credito_id' => $amortizacion['credito_id'],
             'amortizacion_id' => $amortizacionId,
             'token' => $token,
-            'monto' => $amortizacion['monto_total'],
+            'monto' => $amortizacion['monto_total'] - (float)$amortizacion['monto_pagado'],
             'tipo' => 'cuota',
             'fecha_expiracion' => date('Y-m-d H:i:s', strtotime('+24 hours')),
             'activo' => 1,
@@ -184,48 +203,10 @@ class PagoController extends Controller {
                 'fecha_pago' => date('Y-m-d H:i:s')
             ]);
             
-            // If it's a specific installment payment
-            if ($tokenData['amortizacion_id']) {
-                $amortizacion = $this->db->fetch(
-                    "SELECT * FROM amortizacion WHERE id = :id",
-                    ['id' => $tokenData['amortizacion_id']]
-                );
-                
-                // Register credit payment
-                $this->db->insert('pagos_credito', [
-                    'credito_id' => $tokenData['credito_id'],
-                    'amortizacion_id' => $tokenData['amortizacion_id'],
-                    'monto' => $tokenData['monto'],
-                    'monto_capital' => $amortizacion['monto_capital'],
-                    'monto_interes' => $amortizacion['monto_interes'],
-                    'fecha_pago' => date('Y-m-d H:i:s'),
-                    'origen' => 'paypal',
-                    'referencia' => $paypalOrderId
-                ]);
-                
-                // Update amortization
-                $this->db->update('amortizacion', [
-                    'fecha_pago' => date('Y-m-d'),
-                    'monto_pagado' => $tokenData['monto'],
-                    'estatus' => 'pagado'
-                ], 'id = :id', ['id' => $tokenData['amortizacion_id']]);
-                
-                // Update credit balance
-                $credito = $this->db->fetch(
-                    "SELECT * FROM creditos WHERE id = :id",
-                    ['id' => $tokenData['credito_id']]
-                );
-                
-                $nuevoSaldo = $credito['saldo_actual'] - $amortizacion['monto_capital'];
-                $pagosRealizados = $credito['pagos_realizados'] + 1;
-                $estatusCredito = $nuevoSaldo <= 0 ? 'liquidado' : 'activo';
-                
-                $this->db->update('creditos', [
-                    'saldo_actual' => max(0, $nuevoSaldo),
-                    'pagos_realizados' => $pagosRealizados,
-                    'estatus' => $estatusCredito
-                ], 'id = :id', ['id' => $tokenData['credito_id']]);
-            }
+            // La cuota del enlace se cubre primero; si no la hay, se abona en orden
+            aplicarPagoCredito($this->db, $tokenData['credito_id'], $tokenData['monto'], [
+                'origen' => 'paypal', 'referencia' => $paypalOrderId
+            ], $tokenData['amortizacion_id'] ? [$tokenData['amortizacion_id']] : null);
             
             // Deactivate token
             $this->db->update('tokens_pago', ['activo' => 0], 'id = :id', ['id' => $tokenData['id']]);

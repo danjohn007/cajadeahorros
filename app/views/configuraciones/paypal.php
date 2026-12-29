@@ -24,6 +24,9 @@
             </div>
         <?php endif; ?>
         
+        <?php if (!PAGOS_EN_LINEA): ?>
+        <p class="mb-4 bg-yellow-50 text-yellow-800 rounded-lg p-3">Los pagos en línea están desactivados en config/config.php (PAGOS_EN_LINEA). Lo que guarde aquí no los activa.</p>
+        <?php endif; ?>
         <form method="POST" action="<?= url('configuraciones/paypal') ?>">
             <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
             

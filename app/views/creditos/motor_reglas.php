@@ -40,7 +40,7 @@
                             </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm">
-                            <a href="<?= BASE_URL ?>/creditos/politica/<?= $politica['id'] ?>" class="text-blue-600 hover:text-blue-900">
+                            <a href="<?= BASE_URL ?>/entidades/editar-politica/<?= $politica['id'] ?>" class="text-blue-600 hover:text-blue-900">
                                 <i class="fas fa-edit"></i> Editar
                             </a>
                         </td>

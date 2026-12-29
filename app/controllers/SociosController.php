@@ -11,7 +11,7 @@ class SociosController extends Controller {
     public function __construct($params = []) {
         parent::__construct($params);
         // Users with the 'socios' role must not access the socios management module
-        if (isset($_SESSION['user_role']) && $_SESSION['user_role'] === 'socios') {
+        if (self::esAfiliado()) {
             $this->setFlash('error', 'No tienes permisos para acceder a este módulo');
             $this->redirect('dashboard');
         }
@@ -118,11 +118,13 @@ class SociosController extends Controller {
                     $this->db->beginTransaction();
                     
                     // Generar número de socio
-                    $lastSocio = $this->db->fetch("SELECT numero_socio FROM socios ORDER BY id DESC LIMIT 1");
-                    $nextNum = 1;
-                    if ($lastSocio && preg_match('/SOC-(\d+)/', $lastSocio['numero_socio'], $matches)) {
-                        $nextNum = (int)$matches[1] + 1;
-                    }
+                    // El último socio por id puede venir de una importación con otro formato,
+                    // así que se toma el mayor SOC-#### que exista.
+                    $maxSocio = $this->db->fetch(
+                        "SELECT MAX(CAST(SUBSTRING(numero_socio, 5) AS UNSIGNED)) AS max_num
+                         FROM socios WHERE numero_socio REGEXP '^SOC-[0-9]+$' FOR UPDATE"
+                    );
+                    $nextNum = (int)($maxSocio['max_num'] ?? 0) + 1;
                     $numeroSocio = 'SOC-' . str_pad($nextNum, 4, '0', STR_PAD_LEFT);
 
                     // Hash de contraseña si se proporcionó
@@ -196,11 +198,10 @@ class SociosController extends Controller {
                     }
                     
                     // Crear cuenta de ahorro automáticamente
-                    $lastCuenta = $this->db->fetch("SELECT numero_cuenta FROM cuentas_ahorro ORDER BY id DESC LIMIT 1");
-                    $nextCuentaNum = 1;
-                    if ($lastCuenta && preg_match('/AHO-(\d+)/', $lastCuenta['numero_cuenta'], $matches)) {
-                        $nextCuentaNum = (int)$matches[1] + 1;
-                    }
+                    $maxCuenta = $this->db->fetch(
+                        "SELECT MAX(CAST(SUBSTRING(numero_cuenta, 5) AS UNSIGNED)) AS max_num
+             FROM cuentas_ahorro WHERE numero_cuenta REGEXP '^AHO-[0-9]+$'");
+                    $nextCuentaNum = (int)($maxCuenta['max_num'] ?? 0) + 1;
                     $numeroCuenta = 'AHO-' . str_pad($nextCuentaNum, 4, '0', STR_PAD_LEFT);
                     
                     $this->db->insert('cuentas_ahorro', [
@@ -648,7 +649,7 @@ class SociosController extends Controller {
             $pendientes = $this->db->fetchAll(
                 "SELECT * FROM amortizacion 
                  WHERE credito_id = :credito_id 
-                 AND estatus IN ('pendiente', 'vencido')
+                 AND estatus IN ('pendiente', 'vencido', 'parcial')
                  ORDER BY numero_pago LIMIT 3",
                 ['credito_id' => $credito['id']]
             );

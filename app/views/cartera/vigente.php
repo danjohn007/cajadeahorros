@@ -45,7 +45,7 @@
                         <a href="<?= BASE_URL ?>/creditos/ver/<?= $credito['id'] ?>" class="text-blue-600 hover:text-blue-900 mr-3">
                             <i class="fas fa-eye"></i>
                         </a>
-                        <a href="<?= BASE_URL ?>/cartera/estado-cuenta/<?= $credito['id'] ?>" class="text-green-600 hover:text-green-900">
+                        <a href="<?= BASE_URL ?>/cartera/estados-cuenta/<?= $credito['id'] ?>" class="text-green-600 hover:text-green-900">
                             <i class="fas fa-file-invoice"></i>
                         </a>
                     </td>

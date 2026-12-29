@@ -91,13 +91,7 @@
                     <i class="fas fa-plug text-green-500 mr-2"></i> Probar Conexión
                 </h3>
                 
-                <button type="button" 
-                        onclick="testConnection()"
-                        class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
-                    <i class="fas fa-plug mr-2"></i> Probar Conexión con API
-                </button>
                 
-                <div id="connectionResult" class="mt-4 hidden"></div>
             </div>
         </div>
         
@@ -128,60 +122,3 @@
     </div>
 </div>
 
-<script>
-function testConnection() {
-    const url = document.getElementById('pyspark_api_url').value;
-    const token = document.getElementById('pyspark_api_token').value;
-    const resultDiv = document.getElementById('connectionResult');
-    
-    resultDiv.classList.remove('hidden');
-    resultDiv.innerHTML = '<p class="text-gray-600"><i class="fas fa-spinner fa-spin mr-2"></i> Probando conexión...</p>';
-    
-    fetch('<?= BASE_URL ?>/api/test-pyspark', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': '<?= csrf_token() ?>'
-        },
-        body: JSON.stringify({ url: url, token: token })
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            resultDiv.innerHTML = `
-                <div class="p-4 bg-green-50 border border-green-200 rounded-lg">
-                    <p class="text-green-800">
-                        <i class="fas fa-check-circle mr-2"></i>
-                        <strong>Conexión exitosa!</strong> La API responde correctamente.
-                    </p>
-                    ${data.message ? '<p class="text-sm text-green-700 mt-1">' + data.message + '</p>' : ''}
-                </div>
-            `;
-        } else {
-            resultDiv.innerHTML = `
-                <div class="p-4 bg-red-50 border border-red-200 rounded-lg">
-                    <p class="text-red-800">
-                        <i class="fas fa-times-circle mr-2"></i>
-                        <strong>Error de conexión</strong>
-                    </p>
-                    <p class="text-sm text-red-700 mt-1">${data.error || 'No se pudo conectar con la API'}</p>
-                    <p class="text-sm text-red-600 mt-2">
-                        <strong>Nota:</strong> El sistema funcionará en modo simulación hasta que se configure una API válida.
-                    </p>
-                </div>
-            `;
-        }
-    })
-    .catch(error => {
-        resultDiv.innerHTML = `
-            <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p class="text-yellow-800">
-                    <i class="fas fa-exclamation-triangle mr-2"></i>
-                    <strong>Advertencia:</strong> No se pudo probar la conexión
-                </p>
-                <p class="text-sm text-yellow-700 mt-1">El sistema funcionará en modo simulación.</p>
-            </div>
-        `;
-    });
-}
-</script>

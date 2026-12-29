@@ -6,7 +6,7 @@
 <div class="container mx-auto px-4 py-6">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Tasas de Interés y Comisiones</h1>
-        <a href="<?= BASE_URL ?>/productos_financieros" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
+        <a href="<?= BASE_URL ?>/productos-financieros" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
             <i class="fas fa-arrow-left mr-2"></i>Regresar
         </a>
     </div>
@@ -15,20 +15,21 @@
     <div class="bg-white rounded-lg shadow p-6 mb-6">
         <h2 class="text-lg font-semibold mb-4">Configurar Tasas - <?= htmlspecialchars($producto['nombre']) ?></h2>
         <form method="POST" action="<?= BASE_URL ?>/productos-financieros/tasas/<?= $producto['id'] ?>" class="space-y-4">
-            <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="producto_id" value="<?= $producto['id'] ?>">
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Tasa de Interés Anual (%)</label>
-                    <input type="number" name="tasa_interes" step="0.01" value="<?= $producto['tasa_interes'] ?? '' ?>" class="w-full border rounded px-3 py-2" required>
+                    <label for="tasa_interes_min" class="block text-sm font-medium text-gray-700 mb-2">Tasa mínima (%)</label>
+                    <input type="number" id="tasa_interes_min" name="tasa_interes_min" step="0.01" min="0" required value="<?= isset($producto['tasa_interes_min']) ? round($producto['tasa_interes_min'] * 100, 2) : '' ?>" class="w-full border rounded px-3 py-2">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Comisión por Apertura (%)</label>
-                    <input type="number" name="comision_apertura" step="0.01" value="<?= $producto['comision_apertura'] ?? '' ?>" class="w-full border rounded px-3 py-2">
+                    <label for="tasa_interes_max" class="block text-sm font-medium text-gray-700 mb-2">Tasa máxima (%)</label>
+                    <input type="number" id="tasa_interes_max" name="tasa_interes_max" step="0.01" min="0" required value="<?= isset($producto['tasa_interes_max']) ? round($producto['tasa_interes_max'] * 100, 2) : '' ?>" class="w-full border rounded px-3 py-2">
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Tasa de Mora (%)</label>
-                    <input type="number" name="tasa_mora" step="0.01" value="<?= $producto['tasa_mora'] ?? '' ?>" class="w-full border rounded px-3 py-2">
+                    <label for="comision_apertura" class="block text-sm font-medium text-gray-700 mb-2">Comisión por Apertura (%)</label>
+                    <input type="number" id="comision_apertura" name="comision_apertura" step="0.01" min="0" value="<?= isset($producto['comision_apertura']) ? round($producto['comision_apertura'] * 100, 2) : '' ?>" class="w-full border rounded px-3 py-2">
                 </div>
             </div>
             
@@ -66,8 +67,8 @@
                 <tr class="hover:bg-gray-50">
                     <td class="px-6 py-4 whitespace-nowrap"><?= htmlspecialchars($prod['nombre'] ?? 'N/A') ?></td>
                     <td class="px-6 py-4 whitespace-nowrap"><?= htmlspecialchars($prod['empresa_nombre'] ?? 'N/A') ?></td>
-                    <td class="px-6 py-4 whitespace-nowrap"><?= isset($prod['tasa_interes']) ? number_format($prod['tasa_interes'], 2) . '%' : '-' ?></td>
-                    <td class="px-6 py-4 whitespace-nowrap"><?= isset($prod['comision_apertura']) ? number_format($prod['comision_apertura'], 2) . '%' : '-' ?></td>
+                    <td class="px-6 py-4 whitespace-nowrap"><?= isset($prod['tasa_interes_min']) ? number_format($prod['tasa_interes_min'] * 100, 2) . '% - ' . number_format($prod['tasa_interes_max'] * 100, 2) . '%' : '-' ?></td>
+                    <td class="px-6 py-4 whitespace-nowrap"><?= isset($prod['comision_apertura']) ? number_format($prod['comision_apertura'] * 100, 2) . '%' : '-' ?></td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">
                         <a href="<?= BASE_URL ?>/productos-financieros/tasas/<?= $prod['id'] ?>" class="text-blue-600 hover:text-blue-900">
                             <i class="fas fa-edit"></i> Configurar

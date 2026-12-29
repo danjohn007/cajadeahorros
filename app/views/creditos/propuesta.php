@@ -11,11 +11,8 @@
             <button onclick="window.history.back()" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
                 <i class="fas fa-arrow-left mr-2"></i>Regresar
             </button>
-            <button class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">
-                <i class="fas fa-file-pdf mr-2"></i>Generar PDF
-            </button>
-            <button class="bg-primary-800 hover:bg-primary-700 text-white px-4 py-2 rounded">
-                <i class="fas fa-save mr-2"></i>Guardar Propuesta
+            <button type="button" onclick="window.print()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">
+                <i class="fas fa-file-pdf mr-2"></i>Imprimir o PDF
             </button>
         </div>
     </div>
@@ -59,63 +56,38 @@
             </h2>
         </div>
         <div class="p-6">
-            <form method="POST" action="<?= BASE_URL ?>/creditos/propuesta/<?= $credito['id'] ?>">
-                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?? '' ?>">
+            <form method="POST" id="form-propuesta" action="<?= BASE_URL ?>/creditos/propuesta/<?= $credito['id'] ?>">
+                <?= csrf_field() ?>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Producto Financiero</label>
-                        <select name="producto_id" class="w-full border rounded px-3 py-2" required>
-                            <option value=""><?= htmlspecialchars($credito['producto_nombre'] ?? 'Seleccionar producto') ?></option>
-                        </select>
+                        <p class="block text-sm font-medium text-gray-700 mb-2">Producto Financiero</p>
+                        <p class="text-gray-800"><?= htmlspecialchars($credito['producto_nombre'] ?? 'Sin producto') ?></p>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Tipo de Crédito</label>
-                        <select name="tipo_credito" class="w-full border rounded px-3 py-2" required>
-                            <option>Simple</option>
-                            <option>Revolvente</option>
-                            <option>Prendario</option>
-                        </select>
+                        <p class="block text-sm font-medium text-gray-700 mb-2">Tipo de Crédito</p>
+                        <p class="text-gray-800"><?= htmlspecialchars($credito['tipo_nombre'] ?? 'Sin tipo') ?></p>
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Monto Solicitado</label>
-                        <input type="number" name="monto" value="<?= $credito['monto_solicitado'] ?? 0 ?>" step="0.01" class="w-full border rounded px-3 py-2" required>
+                        <label for="monto_solicitado" class="block text-sm font-medium text-gray-700 mb-2">Monto Solicitado</label>
+                        <input type="number" id="monto_solicitado" name="monto_solicitado" value="<?= $credito['monto_solicitado'] ?? 0 ?>" step="0.01" min="0.01" class="w-full border rounded px-3 py-2" required>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Plazo (meses)</label>
-                        <input type="number" name="plazo" value="<?= $credito['plazo_meses'] ?? 12 ?>" class="w-full border rounded px-3 py-2" required>
+                        <label for="plazo_meses" class="block text-sm font-medium text-gray-700 mb-2">Plazo (meses)</label>
+                        <input type="number" id="plazo_meses" name="plazo_meses" value="<?= $credito['plazo_meses'] ?? 12 ?>" min="1" class="w-full border rounded px-3 py-2" required>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Tasa de Interés Anual (%)</label>
-                        <input type="number" name="tasa" value="<?= $credito['tasa_interes_anual'] ?? 15 ?>" step="0.01" class="w-full border rounded px-3 py-2" required>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Frecuencia de Pago</label>
-                        <select name="frecuencia" class="w-full border rounded px-3 py-2" required>
-                            <option>Mensual</option>
-                            <option>Quincenal</option>
-                            <option>Semanal</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">Método de Pago</label>
-                        <select name="metodo_pago" class="w-full border rounded px-3 py-2" required>
-                            <option>Débito Automático</option>
-                            <option>Transferencia</option>
-                            <option>Efectivo</option>
-                        </select>
+                        <p class="block text-sm font-medium text-gray-700 mb-2">Tasa de Interés Mensual</p>
+                        <p class="text-gray-800 py-2"><?= number_format(($credito['tasa_tipo'] ?? 0) * 100, 2) ?>%</p>
                     </div>
                 </div>
 
                 <div class="mt-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Destino del Crédito</label>
-                    <textarea name="destino" rows="3" class="w-full border rounded px-3 py-2"><?= htmlspecialchars($credito['destino_credito'] ?? '') ?></textarea>
+                    <label for="destino_credito" class="block text-sm font-medium text-gray-700 mb-2">Destino del Crédito</label>
+                    <textarea id="destino_credito" name="destino_credito" rows="3" class="w-full border rounded px-3 py-2"><?= htmlspecialchars($credito['destino_credito'] ?? '') ?></textarea>
                 </div>
             </form>
         </div>
@@ -136,8 +108,8 @@
                         $<?php 
                         $monto = $credito['monto_solicitado'] ?? 0;
                         $plazo = $credito['plazo_meses'] ?? 12;
-                        $tasa = ($credito['tasa_interes_anual'] ?? 15) / 100 / 12;
-                        $pagoMensual = $plazo > 0 ? $monto * ($tasa * pow(1 + $tasa, $plazo)) / (pow(1 + $tasa, $plazo) - 1) : 0;
+                        $tasa = (float)($credito['tasa_tipo'] ?? 0);
+                        $pagoMensual = $plazo > 0 ? ($tasa > 0 ? $monto * ($tasa * pow(1 + $tasa, $plazo)) / (pow(1 + $tasa, $plazo) - 1) : $monto / $plazo) : 0;
                         echo number_format($pagoMensual, 2);
                         ?>
                     </p>
@@ -151,9 +123,9 @@
                     <p class="text-2xl font-bold text-yellow-600">$<?= number_format(($pagoMensual * $plazo) - $monto, 2) ?></p>
                 </div>
                 <div class="bg-purple-50 rounded-lg p-4">
-                    <p class="text-sm text-gray-600 mb-1">CAT (%)</p>
+                    <p class="text-sm text-gray-600 mb-1">Tasa Anual (%)</p>
                     <p class="text-2xl font-bold text-purple-600">
-                        <?= number_format((($credito['tasa_interes_anual'] ?? 15) * 1.25), 2) ?>%
+                        <?= number_format(($credito['tasa_tipo'] ?? 0) * 1200, 2) ?>%
                     </p>
                 </div>
             </div>
@@ -248,14 +220,11 @@
             <i class="fas fa-times mr-2"></i>Cancelar
         </button>
         <div class="flex space-x-2">
-            <button type="button" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded">
-                <i class="fas fa-envelope mr-2"></i>Enviar al Cliente
+            <button type="button" onclick="window.print()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded">
+                <i class="fas fa-file-pdf mr-2"></i>Imprimir o PDF
             </button>
-            <button type="button" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded">
-                <i class="fas fa-file-pdf mr-2"></i>Generar PDF
-            </button>
-            <button type="submit" class="bg-primary-800 hover:bg-primary-700 text-white px-6 py-2 rounded">
-                <i class="fas fa-check mr-2"></i>Aprobar y Continuar
+            <button type="submit" form="form-propuesta" class="bg-primary-800 hover:bg-primary-700 text-white px-6 py-2 rounded">
+                <i class="fas fa-check mr-2"></i>Guardar y Continuar
             </button>
         </div>
     </div>

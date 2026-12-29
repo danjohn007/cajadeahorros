@@ -47,7 +47,7 @@
                         <a href="<?= BASE_URL ?>/cobranza/ver-liquidacion/<?= $liquidacion['id'] ?>" class="text-blue-600 hover:text-blue-900 mr-3">
                             <i class="fas fa-eye"></i> Ver
                         </a>
-                        <a href="<?= BASE_URL ?>/reportes/generar-liquidacion/<?= $liquidacion['id'] ?>" class="text-green-600 hover:text-green-900">
+                        <a href="<?= BASE_URL ?>/cobranza/ver-liquidacion/<?= $liquidacion['id'] ?>?imprimir=1" class="text-green-600 hover:text-green-900">
                             <i class="fas fa-file-pdf"></i> PDF
                         </a>
                     </td>

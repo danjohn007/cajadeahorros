@@ -15,7 +15,7 @@ class BuroController extends Controller {
         $buroEnabled = getConfig('buro_api_enabled', '0') === '1';
         $costoConsulta = floatval(getConfig('buro_costo_consulta', '50'));
         $paypalClientId = getConfig('paypal_client_id', '');
-        $paypalEnabled = getConfig('paypal_enabled', '0') === '1';
+        $paypalEnabled = PAGOS_EN_LINEA && getConfig('paypal_enabled', '0') === '1';
         
         $errors = [];
         $token = null;
@@ -50,7 +50,7 @@ class BuroController extends Controller {
             }
             
             if (!$paypalEnabled || empty($paypalClientId)) {
-                $errors[] = 'El sistema de pagos no está configurado';
+                $errors[] = 'El pago en línea no está disponible por el momento';
             }
             
             if (empty($errors)) {
@@ -86,6 +86,14 @@ class BuroController extends Controller {
      * Página de pago para la consulta
      */
     public function pagar() {
+        if (!PAGOS_EN_LINEA) {
+            $this->viewPublico('buro/error', [
+                'pageTitle' => 'Pago no disponible',
+                'mensaje' => 'El pago en línea no está disponible por el momento.'
+            ]);
+            return;
+        }
+        
         $token = $_GET['token'] ?? '';
         
         if (empty($token)) {
@@ -121,6 +129,12 @@ class BuroController extends Controller {
      */
     public function procesar() {
         header('Content-Type: application/json');
+        
+        if (!PAGOS_EN_LINEA) {
+            http_response_code(503);
+            echo json_encode(['success' => false, 'message' => 'El pago en línea no está disponible por el momento']);
+            exit;
+        }
         
         $data = json_decode(file_get_contents('php://input'), true);
         $token = $data['token'] ?? '';

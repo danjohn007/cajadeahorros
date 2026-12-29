@@ -78,5 +78,9 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Pagos en línea (PayPal) desactivados: el cobro aún no se confirma con PayPal en el servidor
+define('PAGOS_EN_LINEA', false);
+
 // Cargar helpers globales
 require_once CORE_PATH . '/helpers.php';
+require_once CORE_PATH . '/pagos.php';

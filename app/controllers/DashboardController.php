@@ -12,7 +12,7 @@ class DashboardController extends Controller {
         $this->requireAuth();
         
         // Users with 'socios' role see a scoped dashboard showing only their own data
-        $isSocioUser = ($_SESSION['user_role'] ?? '') === 'socios';
+        $isSocioUser = self::esAfiliado();
         $socioId = null;
         if ($isSocioUser) {
             $socioId = $this->getSocioIdForCurrentUser();
@@ -98,10 +98,10 @@ class DashboardController extends Controller {
             $amortParams['socio_id'] = $socioId;
         }
         $carteraVencida = $this->db->fetch(
-            "SELECT COALESCE(SUM(a.monto_total), 0) as total 
+            "SELECT COALESCE(SUM(a.monto_total - COALESCE(a.monto_pagado, 0)), 0) as total 
              FROM amortizacion a
              JOIN creditos c ON a.credito_id = c.id
-             WHERE (a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()))
+             WHERE (a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()))
              {$amortCondition}",
             $amortParams
         )['total'];
@@ -222,7 +222,7 @@ class DashboardController extends Controller {
             "SELECT 
                 CASE 
                     WHEN a.estatus = 'pagado' THEN 'Al corriente'
-                    WHEN a.estatus = 'vencido' OR (a.estatus = 'pendiente' AND a.fecha_vencimiento < CURDATE()) THEN 'Vencido'
+                    WHEN a.estatus = 'vencido' OR (a.estatus IN ('pendiente','parcial') AND a.fecha_vencimiento < CURDATE()) THEN 'Vencido'
                     ELSE 'Pendiente'
                 END as estado,
                 COUNT(*) as cantidad
