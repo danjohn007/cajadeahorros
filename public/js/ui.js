@@ -4,6 +4,25 @@
 (function () {
     'use strict';
 
+    /* ---------- Token CSRF en las peticiones propias que modifican datos ---------- */
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && window.fetch) {
+        var fetchOriginal = window.fetch.bind(window);
+        window.fetch = function (entrada, opciones) {
+            var peticion = entrada instanceof Request ? entrada : null;
+            var metodo = ((opciones && opciones.method) || (peticion && peticion.method) || 'GET').toUpperCase();
+            var destino = new URL(peticion ? peticion.url : entrada, window.location.href);
+            // Solo al propio sitio: el token no debe salir a terceros
+            if (metodo !== 'GET' && metodo !== 'HEAD' && destino.origin === window.location.origin) {
+                opciones = Object.assign({}, opciones);
+                var cabeceras = new Headers(opciones.headers || (peticion && peticion.headers) || {});
+                cabeceras.set('X-CSRF-Token', meta.content);
+                opciones.headers = cabeceras;
+            }
+            return fetchOriginal(entrada, opciones);
+        };
+    }
+
     var ICONOS = {
         success: 'fa-check-circle',
         error: 'fa-exclamation-circle',

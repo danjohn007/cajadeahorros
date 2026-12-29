@@ -50,6 +50,7 @@ class SolicitudesController extends Controller {
      */
     public function recepcion() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $socio_id = $_POST['socio_id'] ?? null;
                 $producto_financiero_id = $_POST['producto_financiero_id'] ?? null;
@@ -369,6 +370,7 @@ class SolicitudesController extends Controller {
      */
     public function asignacion() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $solicitud_id = $_POST['solicitud_id'] ?? null;
                 $promotor_id = $_POST['promotor_id'] ?? null;

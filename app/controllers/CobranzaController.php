@@ -71,6 +71,7 @@ class CobranzaController extends Controller {
      */
     public function agentes() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $credito_id = $_POST['credito_id'] ?? null;
                 $usuario_id = $_POST['usuario_id'] ?? null;
@@ -156,6 +157,7 @@ class CobranzaController extends Controller {
      */
     public function convenios($credito_id = null) {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $credito_id = $_POST['credito_id'] ?? null;
                 $fecha_convenio = $_POST['fecha_convenio'] ?? date('Y-m-d');
@@ -238,6 +240,7 @@ class CobranzaController extends Controller {
      */
     public function liquidaciones() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $credito_id = $_POST['credito_id'] ?? null;
                 $tipo = $_POST['tipo'] ?? 'total';

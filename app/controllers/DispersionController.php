@@ -46,6 +46,7 @@ class DispersionController extends Controller {
         }
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $fecha_formalizacion = $_POST['fecha_formalizacion'] ?? date('Y-m-d');
                 $numero_contrato = $_POST['numero_contrato'] ?? '';
@@ -188,6 +189,7 @@ class DispersionController extends Controller {
         }
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $tipo = $_POST['tipo'] ?? '';
                 $descripcion = $_POST['descripcion'] ?? '';

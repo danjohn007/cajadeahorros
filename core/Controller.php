@@ -14,6 +14,8 @@ abstract class Controller {
     }
 
     protected function view($view, $data = []) {
+        // Toda pantalla tiene token, aunque la vista lo lea directo de la sesión
+        $this->csrf_token();
         extract($data);
         $viewFile = APP_PATH . '/views/' . $view . '.php';
         
@@ -245,14 +247,25 @@ abstract class Controller {
         return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars($token, ENT_QUOTES, 'UTF-8') . '">';
     }
 
+    /**
+     * El token llega en el campo csrf_token de los formularios o en la cabecera
+     * X-CSRF-Token de las peticiones fetch (la agrega public/js/ui.js).
+     */
     protected function validateCsrf() {
-        $token = $_POST['csrf_token'] ?? '';
-        if (!hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
-            $this->setFlash('error', 'Token de seguridad inválido');
-            $this->redirect($_SERVER['HTTP_REFERER'] ?? 'dashboard');
+        $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+        $esperado = $_SESSION['csrf_token'] ?? '';
+        // Una sesión sin token nunca valida: vacío contra vacío no cuenta
+        if ($esperado !== '' && is_string($token) && hash_equals($esperado, $token)) {
+            return;
         }
+        $mensaje = 'Token de seguridad inválido. Recarga la página e inténtalo de nuevo.';
+        if (isset($_SERVER['HTTP_X_CSRF_TOKEN']) || stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== false) {
+            $this->json(['success' => false, 'message' => $mensaje, 'error' => $mensaje], 403);
+        }
+        $this->setFlash('error', $mensaje);
+        $this->redirect($_SERVER['HTTP_REFERER'] ?? 'dashboard');
     }
-
+    
     protected function sanitize($data) {
         if (is_array($data)) {
             return array_map([$this, 'sanitize'], $data);

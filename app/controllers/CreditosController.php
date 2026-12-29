@@ -1231,6 +1231,7 @@ class CreditosController extends Controller {
         }
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $tipo = $_POST['tipo'] ?? 'aval';
                 
@@ -1319,6 +1320,7 @@ class CreditosController extends Controller {
         }
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $motivo_rechazo = $_POST['motivo_rechazo'] ?? '';
                 

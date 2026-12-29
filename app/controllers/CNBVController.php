@@ -115,6 +115,7 @@ class CNBVController extends Controller {
                 $this->jsonResponse(['success' => false, 'message' => 'Método no permitido'], 405);
                 return;
             }
+            $this->validateCsrf();
 
             $data = json_decode(file_get_contents('php://input'), true);
             $periodo = $data['periodo'] ?? date('Y-m');
@@ -190,6 +191,7 @@ class CNBVController extends Controller {
                 $this->jsonResponse(['success' => false, 'message' => 'Método no permitido'], 405);
                 return;
             }
+            $this->validateCsrf();
 
             $data = json_decode(file_get_contents('php://input'), true);
             $periodo = $data['periodo'] ?? date('Y-m');

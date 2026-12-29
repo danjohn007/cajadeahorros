@@ -172,6 +172,8 @@ class UsuariosController extends Controller {
     
     public function eliminar() {
         $this->requireRole(['administrador']);
+        // Solo por formulario con token: un enlace no debe poder dar de baja
+        $this->validateCsrf();
         
         $id = $this->params['id'] ?? 0;
         

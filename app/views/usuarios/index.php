@@ -96,11 +96,13 @@
                                 <i class="fas fa-edit"></i> Editar
                             </a>
                             <?php if ($u['id'] != $_SESSION['user_id']): ?>
-                                <a href="<?= url('usuarios/eliminar/' . $u['id']) ?>" 
-                                   onclick="return confirm('¿Desactivar este usuario?')"
-                                   class="text-red-600 hover:text-red-900">
-                                    <i class="fas fa-ban"></i> Desactivar
-                                </a>
+                                <form method="POST" action="<?= url('usuarios/eliminar/' . $u['id']) ?>" class="inline"
+                                      onsubmit="return confirm('¿Desactivar este usuario?')">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="text-red-600 hover:text-red-900">
+                                        <i class="fas fa-ban"></i> Desactivar
+                                    </button>
+                                </form>
                             <?php endif; ?>
                         </td>
                     </tr>

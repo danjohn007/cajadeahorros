@@ -39,6 +39,7 @@ class EntidadesController extends Controller {
      */
     public function empresas() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $nombre = $_POST['nombre'] ?? '';
                 $nombre_corto = $_POST['nombre_corto'] ?? '';
@@ -97,6 +98,7 @@ class EntidadesController extends Controller {
         $empresa_id = $_GET['empresa_id'] ?? null;
         
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $empresa_id = $_POST['empresa_id'] ?? null;
                 $nombre = $_POST['nombre'] ?? '';
@@ -193,6 +195,7 @@ class EntidadesController extends Controller {
      */
     public function politicas() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $producto_id = $_POST['producto_id'] ?? null;
                 $nombre = $_POST['nombre'] ?? '';

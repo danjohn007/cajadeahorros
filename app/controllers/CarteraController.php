@@ -312,6 +312,7 @@ class CarteraController extends Controller {
      */
     public function aplicarPago() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $credito_id = $_POST['credito_id'] ?? null;
                 $monto = $_POST['monto'] ?? 0;
@@ -439,6 +440,7 @@ class CarteraController extends Controller {
      */
     public function prepagos() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $credito_id = $_POST['credito_id'] ?? null;
                 $monto_prepago = $_POST['monto_prepago'] ?? 0;
@@ -492,6 +494,7 @@ class CarteraController extends Controller {
      */
     public function traspasos() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $this->validateCsrf();
             try {
                 $credito_id = $_POST['credito_id'] ?? null;
                 $tipo_traspaso = $_POST['tipo_traspaso'] ?? '';

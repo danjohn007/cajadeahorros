@@ -281,6 +281,7 @@ class ConfiguracionesController extends Controller {
             echo json_encode(['success' => false, 'message' => 'Método no permitido']);
             exit;
         }
+        $this->validateCsrf();
         
         $data = json_decode(file_get_contents('php://input'), true);
         $testEmail = filter_var($data['email'] ?? '', FILTER_VALIDATE_EMAIL);

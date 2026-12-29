@@ -361,6 +361,7 @@ class ApiController extends Controller {
             $this->json(['error' => 'Método no permitido'], 405);
             return;
         }
+        $this->validateCsrf();
         
         $data = json_decode(file_get_contents('php://input'), true);
         

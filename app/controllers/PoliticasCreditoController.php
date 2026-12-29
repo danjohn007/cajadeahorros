@@ -364,6 +364,7 @@ class PoliticasCreditoController extends Controller {
                 $this->jsonResponse(['success' => false, 'message' => 'Método no permitido'], 405);
                 return;
             }
+            $this->validateCsrf();
 
             $data = json_decode(file_get_contents('php://input'), true);
             $credito_id = $data['credito_id'] ?? null;
