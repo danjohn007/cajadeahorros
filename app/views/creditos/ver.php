@@ -214,6 +214,7 @@
                             <th class="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Monto</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Referencia</th>
                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Usuario</th>
+                            <th class="px-4 py-2"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y">
@@ -223,6 +224,11 @@
                             <td class="px-4 py-2 text-sm text-right font-medium text-green-600">$<?= number_format($pago['monto'], 2) ?></td>
                             <td class="px-4 py-2 text-sm"><?= htmlspecialchars($pago['referencia'] ?? '-') ?></td>
                             <td class="px-4 py-2 text-sm"><?= htmlspecialchars($pago['usuario_nombre'] ?? '-') ?></td>
+                            <td class="px-4 py-2 text-sm text-right">
+                                <a href="<?= BASE_URL ?>/creditos/recibo/<?= $pago['id'] ?>" download class="text-blue-600 hover:text-blue-800">
+                                    <i class="fas fa-file-pdf mr-1"></i>Recibo
+                                </a>
+                            </td>
                         </tr>
                         <?php endforeach; ?>
                     </tbody>

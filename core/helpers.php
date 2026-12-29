@@ -237,6 +237,25 @@ function hexToRgba($hexColor, $alpha = 1) {
  * @param bool $isHtml Whether body is HTML
  * @return bool|string True on success, error message on failure
  */
+/** Descarga CSV que Excel abre directo (BOM) y sin ejecutar texto como fórmula */
+function descargarCsv($archivo, array $encabezados, array $filas) {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . $archivo . '"');
+    $salida = fopen('php://output', 'w');
+    fwrite($salida, "\xEF\xBB\xBF");
+    fputcsv($salida, $encabezados);
+    foreach ($filas as $fila) {
+        fputcsv($salida, array_map('celdaSegura', $fila));
+    }
+    fclose($salida);
+    exit;
+}
+
+function celdaSegura($v) {
+    $v = (string)$v;
+    return $v !== '' && !is_numeric($v) && strpbrk($v[0], "=+-@\t\r") !== false ? "'" . $v : $v;
+}
+
 function sendSystemEmail($to, $subject, $body, $isHtml = false) {
     $db = Database::getInstance();
     

@@ -670,4 +670,21 @@ class SociosController extends Controller {
             'anio' => $anio
         ]);
     }
+    
+    public function estadoCuentaPdf() {
+        $this->requireInterno();
+        require_once CORE_PATH . '/documentos.php';
+        
+        $socio = $this->db->fetch("SELECT * FROM socios WHERE id = :id", ['id' => $this->params['id'] ?? 0]);
+        if (!$socio) {
+            $this->setFlash('error', 'Socio no encontrado');
+            $this->redirect('socios');
+        }
+        $mes = max(1, min(12, (int)($_GET['mes'] ?? date('m'))));
+        $anio = max(2000, min((int)date('Y') + 1, (int)($_GET['anio'] ?? date('Y'))));
+        
+        $this->logAction('ESTADO_CUENTA_PDF', "Estado de cuenta del socio {$socio['numero_socio']}", 'socios', $socio['id']);
+        descargarPdf(pdfEstadoCuenta($this->db, $socio, $mes, $anio, getConfig('nombre_sitio', APP_NAME), getConfig('color_primario', '#1e40af')),
+            "estado-cuenta-{$socio['numero_socio']}-{$anio}-{$mes}.pdf");
+    }
 }

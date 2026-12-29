@@ -1357,4 +1357,20 @@ class CreditosController extends Controller {
             $this->redirect('creditos');
         }
     }
+    
+    /** Recibo en PDF de un pago */
+    public function recibo() {
+        $this->requireAuth();
+        require_once CORE_PATH . '/documentos.php';
+        
+        $recibo = datosRecibo($this->db, $this->params['id'] ?? 0);
+        if (!$recibo) {
+            $this->setFlash('error', 'Pago no encontrado');
+            $this->redirect('creditos');
+        }
+        $this->soloCreditoPropio($recibo['pago']['socio_id']);
+        
+        descargarPdf(pdfRecibo($recibo, getConfig('nombre_sitio', APP_NAME), getConfig('color_primario', '#1e40af')),
+            'recibo-' . $recibo['folio'] . '.pdf');
+    }
 }

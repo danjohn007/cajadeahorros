@@ -8,7 +8,7 @@ RewriteEngine On
 # La configuración predeterminada detecta automáticamente
 
 # Carpetas internas: nunca se sirven por web (codigo, esquemas SQL, analitica, git)
-RewriteRule ^(app|config|core|database|docs|analytics|server|\.git|\.github)(/|$) - [F,L]
+RewriteRule ^(app|config|core|database|docs|analytics|tareas|server|\.git|\.github)(/|$) - [F,L]
 RewriteRule ^(README|ACTUALIZACION_V[0-9.]+|CSRF_FIELD_FIX|ERROR_RESOLUTION|REQUERIMIENTOS_FALTANTES)\.md$ - [F,L]
 RewriteRule \.(sql|log|md|zip|bak)$ - [F,L]
 

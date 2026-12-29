@@ -364,4 +364,60 @@ class CobranzaController extends Controller {
             'volver' => 'cobranza/liquidaciones'
         ]);
     }
+    
+    /** Cuotas vencidas en CSV para abrir en Excel */
+    public function exportar() {
+        $filas = $this->db->fetchAll(
+            "SELECT c.numero_credito, s.numero_socio, CONCAT(s.nombre, ' ', s.apellido_paterno) as socio,
+                    s.telefono, s.celular, s.email, COUNT(a.id) as cuotas,
+                    SUM(a.monto_total - COALESCE(a.monto_pagado, 0)) as vencido,
+                    MAX(DATEDIFF(CURDATE(), a.fecha_vencimiento)) as dias
+             FROM amortizacion a
+             JOIN creditos c ON a.credito_id = c.id
+             JOIN socios s ON c.socio_id = s.id
+             WHERE c.estatus IN ('activo', 'formalizado') AND a.estatus <> 'pagado'
+                   AND a.fecha_vencimiento < CURDATE()
+             GROUP BY c.id, c.numero_credito, s.numero_socio, s.nombre, s.apellido_paterno, s.telefono, s.celular, s.email
+             ORDER BY dias DESC"
+        );
+        descargarCsv('cobranza_' . date('Y-m-d') . '.csv',
+            ['No. Crédito', 'No. Socio', 'Socio', 'Teléfono', 'Celular', 'Email', 'Cuotas vencidas', 'Monto vencido', 'Días de atraso'],
+            array_map('array_values', $filas));
+    }
+    
+    public function recordatorios() {
+        require_once CORE_PATH . '/recordatorios.php';
+        $lote = 30;
+        $error = '';
+        $socios = [];
+        
+        try {
+            $socios = recordatoriosPendientes($this->db);
+        } catch (Exception $e) {
+            error_log('Recordatorios: ' . $e->getMessage());
+            $error = 'No se pudo consultar. Verifica que ya ejecutaste database/update_v2.17.sql.';
+        }
+        
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$error) {
+            $this->validateCsrf();
+            set_time_limit(0);
+            $r = enviarRecordatorios($this->db, array_slice($socios, 0, $lote, true), 'sendStyledEmail');
+            $this->logAction('RECORDATORIOS_PAGO', "Enviados {$r['enviados']}, fallidos {$r['fallidos']}", 'creditos', null);
+            if ($r['fallidos']) {
+                $this->setFlash('error', "Enviados {$r['enviados']}, fallidos {$r['fallidos']}: {$r['error']}");
+            } else {
+                $this->setFlash('success', "Se enviaron {$r['enviados']} recordatorios");
+            }
+            $this->redirect('cobranza/recordatorios');
+        }
+        
+        $this->view('cobranza/recordatorios', [
+            'pageTitle' => 'Recordatorios de pago',
+            'socios' => array_slice($socios, 0, 100, true),
+            'total' => count($socios),
+            'lote' => $lote,
+            'error' => $error,
+            'puedeEnviar' => in_array($_SESSION['user_role'], self::PERMISOS['cobranza']['editan'])
+        ]);
+    }
 }

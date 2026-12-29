@@ -6,6 +6,9 @@
 <div class="container mx-auto px-4 py-6">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Gestión de Cartera Vencida</h1>
+        <a href="<?= BASE_URL ?>/cartera/exportar?tipo=vencida" download class="ml-auto mr-2 bg-green-100 hover:bg-green-200 text-green-700 px-4 py-2 rounded">
+            <i class="fas fa-file-excel mr-2"></i>Excel
+        </a>
         <a href="<?= BASE_URL ?>/cartera" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
             <i class="fas fa-arrow-left mr-2"></i>Regresar
         </a>

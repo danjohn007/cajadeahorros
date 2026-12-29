@@ -179,7 +179,7 @@ class CarteraController extends Controller {
             $this->redirect('cartera');
         }
         
-        $tipo = $_GET['tipo'] ?? 'cartera';
+        $tipo = ($_GET['tipo'] ?? '') === 'vencida' ? 'vencida' : 'cartera';
         
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename=' . $tipo . '_' . date('Y-m-d') . '.csv');
@@ -195,7 +195,7 @@ class CarteraController extends Controller {
             $vencida = $this->db->fetchAll(
                 "SELECT c.numero_credito, CONCAT(s.nombre, ' ', s.apellido_paterno) as socio,
                         s.telefono, s.celular, s.email,
-                        a.numero_pago, a.fecha_vencimiento, a.monto_total,
+                        a.numero_pago, a.fecha_vencimiento, a.monto_total - COALESCE(a.monto_pagado, 0) as falta,
                         DATEDIFF(CURDATE(), a.fecha_vencimiento) as dias_vencido
                  FROM amortizacion a
                  JOIN creditos c ON a.credito_id = c.id
@@ -206,7 +206,7 @@ class CarteraController extends Controller {
             );
             
             foreach ($vencida as $row) {
-                fputcsv($output, [
+                fputcsv($output, array_map('celdaSegura', [
                     $row['numero_credito'],
                     $row['socio'],
                     $row['telefono'],
@@ -214,9 +214,9 @@ class CarteraController extends Controller {
                     $row['email'],
                     $row['numero_pago'],
                     $row['fecha_vencimiento'],
-                    $row['monto_total'],
+                    $row['falta'],
                     $row['dias_vencido']
-                ]);
+                ]));
             }
         } else {
             fputcsv($output, ['No. Crédito', 'Socio', 'Tipo', 'Monto Autorizado', 'Saldo Actual', 'Pagos Realizados', 'Estatus']);
@@ -233,7 +233,7 @@ class CarteraController extends Controller {
             );
             
             foreach ($cartera as $row) {
-                fputcsv($output, [
+                fputcsv($output, array_map('celdaSegura', [
                     $row['numero_credito'],
                     $row['socio'],
                     $row['tipo'],
@@ -241,7 +241,7 @@ class CarteraController extends Controller {
                     $row['saldo_actual'],
                     $row['pagos_realizados'] . '/' . $row['plazo_meses'],
                     ucfirst($row['estatus'])
-                ]);
+                ]));
             }
         }
         

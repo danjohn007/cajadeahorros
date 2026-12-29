@@ -7,6 +7,12 @@
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Gestión de Cobranza</h1>
         <div class="flex gap-2">
+            <a href="<?= BASE_URL ?>/cobranza/recordatorios" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded">
+                <i class="fas fa-envelope mr-2"></i>Recordatorios
+            </a>
+            <a href="<?= BASE_URL ?>/cobranza/exportar" download class="bg-green-100 hover:bg-green-200 text-green-700 px-4 py-2 rounded">
+                <i class="fas fa-file-excel mr-2"></i>Excel
+            </a>
             <a href="<?= BASE_URL ?>/cobranza/convenios" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
                 <i class="fas fa-handshake mr-2"></i>Convenios
             </a>

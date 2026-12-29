@@ -585,4 +585,33 @@ class ClienteController extends Controller {
             'anio' => $anio
         ]);
     }
+    
+    /** Recibo en PDF de un pago propio */
+    public function recibo() {
+        require_once CORE_PATH . '/documentos.php';
+        
+        $recibo = datosRecibo($this->db, $this->params['id'] ?? 0);
+        if (!$recibo || !$this->socioId || (int)$recibo['pago']['socio_id'] !== (int)$this->socioId) {
+            $this->setFlash('error', 'Pago no encontrado');
+            $this->redirect('cliente');
+        }
+        
+        descargarPdf(pdfRecibo($recibo, getConfig('nombre_sitio', APP_NAME), getConfig('color_primario', '#1e40af')),
+            'recibo-' . $recibo['folio'] . '.pdf');
+    }
+    
+    public function estadoCuentaPdf() {
+        require_once CORE_PATH . '/documentos.php';
+        
+        $socio = $this->socioId ? $this->db->fetch("SELECT * FROM socios WHERE id = :id", ['id' => $this->socioId]) : null;
+        if (!$socio) {
+            $this->setFlash('warning', 'Tu cuenta no está vinculada a un socio');
+            $this->redirect('cliente');
+        }
+        $mes = max(1, min(12, (int)($_GET['mes'] ?? date('m'))));
+        $anio = max(2000, min((int)date('Y') + 1, (int)($_GET['anio'] ?? date('Y'))));
+        
+        descargarPdf(pdfEstadoCuenta($this->db, $socio, $mes, $anio, getConfig('nombre_sitio', APP_NAME), getConfig('color_primario', '#1e40af')),
+            "estado-cuenta-{$socio['numero_socio']}-{$anio}-{$mes}.pdf");
+    }
 }

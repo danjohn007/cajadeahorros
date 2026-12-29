@@ -23,6 +23,8 @@ $router->add('cliente/amortizacion/{id}', ['controller' => 'cliente', 'action' =
 $router->add('cliente/pagar', ['controller' => 'cliente', 'action' => 'pagar']);
 $router->add('cliente/procesarPago', ['controller' => 'cliente', 'action' => 'procesarPago']);
 $router->add('cliente/solicitarVinculacion', ['controller' => 'cliente', 'action' => 'solicitarVinculacion']);
+$router->add('cliente/recibo/{id}', ['controller' => 'cliente', 'action' => 'recibo']);
+$router->add('cliente/estado-cuenta-pdf', ['controller' => 'cliente', 'action' => 'estadoCuentaPdf']);
 $router->add('cliente/estado-cuenta', ['controller' => 'cliente', 'action' => 'estadoCuenta']);
 
 // Dashboard
@@ -36,6 +38,8 @@ $router->add('socios/ver/{id}', ['controller' => 'socios', 'action' => 'ver']);
 $router->add('socios/eliminar/{id}', ['controller' => 'socios', 'action' => 'eliminar']);
 $router->add('socios/historial/{id}', ['controller' => 'socios', 'action' => 'historial']);
 $router->add('socios/buscar', ['controller' => 'socios', 'action' => 'buscar']);
+$router->add('socios/estado-cuenta-pdf/{id}', ['controller' => 'socios', 'action' => 'estadoCuentaPdf']);
+$router->add('creditos/recibo/{id}', ['controller' => 'creditos', 'action' => 'recibo']);
 $router->add('socios/estado-cuenta/{id}', ['controller' => 'socios', 'action' => 'estadoCuenta']);
 
 // Completar perfil de socio pendiente (debe ir antes de rutas con {id} comodín)
@@ -275,6 +279,8 @@ $router->add('dispersion/coordinacion', ['controller' => 'dispersion', 'action' 
 
 // Cobranza (Módulo nuevo)
 $router->add('cobranza', ['controller' => 'cobranza', 'action' => 'index']);
+$router->add('cobranza/exportar', ['controller' => 'cobranza', 'action' => 'exportar']);
+$router->add('cobranza/recordatorios', ['controller' => 'cobranza', 'action' => 'recordatorios']);
 $router->add('cobranza/estrategias', ['controller' => 'cobranza', 'action' => 'estrategias']);
 $router->add('cobranza/agentes', ['controller' => 'cobranza', 'action' => 'agentes']);
 $router->add('cobranza/compromisos', ['controller' => 'cobranza', 'action' => 'compromisos']);

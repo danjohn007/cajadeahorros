@@ -50,6 +50,7 @@ function aplicarPagoCredito($db, $creditoId, $monto, array $datos = [], $cuotas 
     $capitalTotal = 0;
     $completadas = 0;
     $pagos = [];
+    $momento = $fecha . ' ' . date('H:i:s');
 
     foreach ($abiertas as $cuota) {
         if ($restante <= 0) break;
@@ -76,7 +77,7 @@ function aplicarPagoCredito($db, $creditoId, $monto, array $datos = [], $cuotas 
                 'monto' => $abono,
                 'monto_capital' => $capital,
                 'monto_interes' => $interes,
-                'fecha_pago' => $fecha . ' ' . date('H:i:s'),
+                'fecha_pago' => $momento,
                 'origen' => $datos['origen'] ?? 'efectivo',
                 'referencia' => $datos['referencia'] ?? null,
                 'usuario_id' => $datos['usuario_id'] ?? null,

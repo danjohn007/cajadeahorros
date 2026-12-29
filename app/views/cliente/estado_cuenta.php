@@ -28,9 +28,9 @@ $meses = [
         </p>
     </div>
     <div class="flex space-x-2">
-        <button onclick="window.print()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
-            <i class="fas fa-print mr-2"></i> Imprimir
-        </button>
+        <a href="<?= BASE_URL ?>/cliente/estado-cuenta-pdf?mes=<?= (int)$mes ?>&anio=<?= (int)$anio ?>" download class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+            <i class="fas fa-file-pdf mr-2"></i>Descargar PDF
+        </a>
     </div>
 </div>
 
@@ -225,7 +225,8 @@ $meses = [
                 <tbody>
                     <?php foreach ($pagosCredito[$credito['id']] as $pago): ?>
                     <tr>
-                        <td class="px-2 py-1 border"><?= date('d/m/Y', strtotime($pago['fecha_pago'])) ?></td>
+                        <td class="px-2 py-1 border"><?= date('d/m/Y', strtotime($pago['fecha_pago'])) ?>
+                            <a href="<?= BASE_URL ?>/cliente/recibo/<?= $pago['id'] ?>" download title="Descargar recibo" class="ml-2 text-blue-600"><i class="fas fa-file-pdf"></i></a></td>
                         <td class="px-2 py-1 text-center border"><?= $pago['numero_pago'] ?? '-' ?></td>
                         <td class="px-2 py-1 text-right border">$<?= number_format($pago['monto_capital'], 2) ?></td>
                         <td class="px-2 py-1 text-right border">$<?= number_format($pago['monto_interes'], 2) ?></td>
