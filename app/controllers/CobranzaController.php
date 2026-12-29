@@ -239,70 +239,58 @@ class CobranzaController extends Controller {
      * Gestión de liquidaciones
      */
     public function liquidaciones() {
+        $error = null;
+        $rol = self::rolEfectivo();
+        $puedeEditar = in_array($rol, self::PERMISOS['cobranza']['editan']);
+        $puedeDescontar = $rol === 'administrador';
+
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->validateCsrf();
             try {
-                $credito_id = $_POST['credito_id'] ?? null;
-                $tipo = $_POST['tipo'] ?? 'total';
-                $fecha_liquidacion = $_POST['fecha_liquidacion'] ?? date('Y-m-d');
-                $saldo_capital = $_POST['saldo_capital'] ?? 0;
-                $intereses_pendientes = $_POST['intereses_pendientes'] ?? 0;
-                $descuento = $_POST['descuento'] ?? 0;
-                $observaciones = $_POST['observaciones'] ?? '';
-                
-                if (!$credito_id) {
-                    throw new Exception('Datos incompletos');
-                }
-                
-                $total_liquidado = $saldo_capital + $intereses_pendientes - $descuento;
-                
-                $id = $this->db->insert('liquidaciones_credito', [
-                    'credito_id' => $credito_id,
-                    'tipo' => $tipo,
-                    'fecha_liquidacion' => $fecha_liquidacion,
-                    'saldo_capital' => $saldo_capital,
-                    'intereses_pendientes' => $intereses_pendientes,
-                    'total_liquidado' => $total_liquidado,
-                    'descuento' => $descuento,
-                    'usuario_id' => $_SESSION['user_id'],
-                    'observaciones' => $observaciones
-                ]);
-                
-                // Si es liquidación total, actualizar estatus del crédito
-                if ($tipo === 'total') {
-                    $this->db->update('creditos', $credito_id, [
-                        'estatus' => 'liquidado',
-                        'saldo_actual' => 0
-                    ]);
-                }
-                
-                $this->registrarBitacora(
-                    $_SESSION['user_id'],
-                    'liquidar_credito',
-                    "Liquidación de crédito #$credito_id - Tipo: $tipo",
-                    'liquidaciones_credito',
-                    $id
-                );
-                
-                $this->setFlash('success', 'Liquidación registrada correctamente');
-                $this->redirect('/cobranza/liquidaciones');
+                // Aquí solo se liquida el crédito completo; los abonos a capital van en Prepagos
+                $r = operarPrepago($this->db, ['operacion' => 'total'] + $_POST, $_SESSION['user_id'], $puedeDescontar);
+                $this->registrarBitacora($_SESSION['user_id'], 'liquidar_credito',
+                    'Liquidación por $' . number_format($r['total'], 2), 'liquidaciones_credito', $r['id']);
+                $this->setFlash('success', 'Liquidación registrada por $' . number_format($r['total'], 2));
+                $this->redirect('cobranza/ver-liquidacion/' . $r['id']);
             } catch (Exception $e) {
-                $this->setFlash('error', 'Error al registrar liquidación');
+                error_log('Liquidación: ' . $e->getMessage());
+                $error = $e instanceof PDOException ? 'No se pudo registrar la liquidación' : $e->getMessage();
+            }
+        }
+
+        $numero = trim($_GET['credito'] ?? $_POST['credito'] ?? '');
+        $credito = $situacion = null;
+        if ($numero !== '') {
+            $credito = buscarCreditoVigente($this->db, $numero);
+            if (!$credito) {
+                $error = $error ?: 'No hay un crédito vigente con el número ' . $numero;
+            } else {
+                $situacion = situacionCredito($this->db, $credito['id']);
             }
         }
         
         $liquidaciones = $this->db->fetchAll(
-            "SELECT l.*, c.numero_credito, s.nombre, s.apellido_paterno
+            "SELECT l.*, c.numero_credito, s.numero_socio, s.nombre, s.apellido_paterno
              FROM liquidaciones_credito l
              JOIN creditos c ON l.credito_id = c.id
              JOIN socios s ON c.socio_id = s.id
-             ORDER BY l.fecha_liquidacion DESC
+             ORDER BY l.fecha_liquidacion DESC, l.id DESC
              LIMIT 100"
         );
         
         $this->view('cobranza/liquidaciones', [
             'pageTitle' => 'Liquidaciones',
-            'liquidaciones' => $liquidaciones
+            'liquidaciones' => $liquidaciones,
+            'numero' => $numero,
+            'credito' => $credito,
+            'situacion' => $situacion,
+            'error' => $error,
+            'vigentes' => creditosVigentes($this->db),
+            'puedeEditar' => $puedeEditar,
+            'puedeDescontar' => $puedeDescontar,
+            'ruta' => 'cobranza/liquidaciones',
+            'permiteAbono' => false
         ]);
     }
 

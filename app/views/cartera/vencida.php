@@ -110,4 +110,5 @@
             </tbody>
         </table>
     </div>
+    <?php $ruta = 'cartera/vencida'; $filtros = ['rango' => $rangoFilter]; require APP_PATH . '/views/layouts/paginacion.php'; ?>
 </div>

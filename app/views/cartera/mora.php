@@ -74,4 +74,5 @@
             </tbody>
         </table>
     </div>
+    <?php $ruta = 'cartera/mora'; $filtros = []; require APP_PATH . '/views/layouts/paginacion.php'; ?>
 </div>

@@ -51,6 +51,14 @@ abstract class Controller {
         }
     }
 
+    /** Página actual (?page=) acotada a las que existen */
+    protected function paginar($total, $porPagina = 25) {
+        $paginas = max(1, (int)ceil($total / $porPagina));
+        $page = min($paginas, max(1, (int)($_GET['page'] ?? 1)));
+        return ['page' => $page, 'paginas' => $paginas, 'total' => (int)$total,
+                'porPagina' => $porPagina, 'offset' => ($page - 1) * $porPagina];
+    }
+
     protected function redirect($url) {
         // Validate URL to prevent open redirect vulnerability
         // Only allow relative URLs starting with known paths

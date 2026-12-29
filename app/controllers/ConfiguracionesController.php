@@ -128,6 +128,8 @@ class ConfiguracionesController extends Controller {
                 $this->guardarConfiguracion('smtp_password', (string)$_POST['smtp_password']);
             }
             
+            $this->guardarConfiguracion('smtp_verificar_certificado', isset($_POST['smtp_verificar_certificado']) ? '1' : '0');
+            
             // Clear config cache so changes take effect immediately
             clearConfigCache();
             
@@ -137,7 +139,7 @@ class ConfiguracionesController extends Controller {
         
         $config = $this->getConfiguraciones([
             'smtp_host', 'smtp_port', 'smtp_user', 'smtp_password', 
-            'smtp_from_name', 'smtp_encryption', 'correo_sistema'
+            'smtp_from_name', 'smtp_encryption', 'correo_sistema', 'smtp_verificar_certificado'
         ]);
         
         $this->view('configuraciones/correo', [
@@ -294,7 +296,7 @@ class ConfiguracionesController extends Controller {
         // Get SMTP configuration
         $config = $this->getConfiguraciones([
             'smtp_host', 'smtp_port', 'smtp_user', 'smtp_password', 
-            'smtp_from_name', 'smtp_encryption', 'correo_sistema'
+            'smtp_from_name', 'smtp_encryption', 'correo_sistema', 'smtp_verificar_certificado'
         ]);
         
         if (empty($config['smtp_host']) || empty($config['smtp_user']) || empty($config['smtp_password'])) {
@@ -322,7 +324,8 @@ class ConfiguracionesController extends Controller {
                 $fromName, 
                 $testEmail, 
                 'Correo de Prueba - Sistema Caja de Ahorros',
-                "Este es un correo de prueba para verificar la configuración SMTP.\n\nSi recibe este mensaje, la configuración es correcta.\n\nFecha: " . date('Y-m-d H:i:s') . "\n\nSistema de Gestión Integral de Caja de Ahorros"
+                "Este es un correo de prueba para verificar la configuración SMTP.\n\nSi recibe este mensaje, la configuración es correcta.\n\nFecha: " . date('Y-m-d H:i:s') . "\n\nSistema de Gestión Integral de Caja de Ahorros",
+                ($config['smtp_verificar_certificado'] ?? '') === '1'
             );
             
             if ($result === true) {
@@ -337,7 +340,7 @@ class ConfiguracionesController extends Controller {
         exit;
     }
     
-    private function sendSmtpEmail($host, $port, $user, $pass, $encryption, $fromEmail, $fromName, $to, $subject, $body) {
+    private function sendSmtpEmail($host, $port, $user, $pass, $encryption, $fromEmail, $fromName, $to, $subject, $body, $verificar = false) {
         // Determine connection type based on port and encryption
         $secure = '';
         
@@ -349,14 +352,7 @@ class ConfiguracionesController extends Controller {
         $errstr = '';
         $timeout = 30;
         
-        // Create stream context for SSL/TLS
-        $context = stream_context_create([
-            'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false,
-                'allow_self_signed' => true
-            ]
-        ]);
+        $context = contextoSmtp($host, $verificar);
         
         // Connect to SMTP server
         $socket = @stream_socket_client(
@@ -369,6 +365,9 @@ class ConfiguracionesController extends Controller {
         );
         
         if (!$socket) {
+            if ($verificar) {
+                return "No se pudo conectar a {$host}:{$port} verificando su certificado. El nombre del servidor SMTP debe ser el mismo para el que se emitió el certificado.";
+            }
             // Provide more helpful error messages
             if ($errno === 0) {
                 return "No se pudo conectar al servidor SMTP '{$host}:{$port}'. Verifique que el servidor y puerto sean correctos y que el firewall permita la conexión.";
@@ -422,6 +421,11 @@ class ConfiguracionesController extends Controller {
                     // If TLS fails, continue without it (some servers allow this)
                 }
             }
+        }
+        
+        if ($verificar && !$secure && empty($cryptoEnabled)) {
+            fclose($socket);
+            return ERROR_SMTP_SIN_CIFRAR;
         }
         
         // Try to authenticate if credentials provided

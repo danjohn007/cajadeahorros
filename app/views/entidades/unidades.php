@@ -6,9 +6,14 @@
 <div class="container mx-auto px-4 py-6">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold text-gray-800">Unidades de Negocio</h1>
-        <a href="<?= BASE_URL ?>/entidades" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
-            <i class="fas fa-arrow-left mr-2"></i>Regresar
-        </a>
+        <div class="flex gap-2">
+            <a href="<?= BASE_URL ?>/entidades/crear-unidad<?= !empty($_GET['empresa_id']) ? '?empresa_id=' . (int)$_GET['empresa_id'] : '' ?>" class="bg-primary-800 hover:bg-primary-700 text-white px-4 py-2 rounded">
+                <i class="fas fa-plus mr-2"></i>Nueva unidad
+            </a>
+            <a href="<?= BASE_URL ?>/entidades" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded">
+                <i class="fas fa-arrow-left mr-2"></i>Regresar
+            </a>
+        </div>
     </div>
 
     <div class="bg-white rounded-lg shadow p-4 mb-6">
@@ -50,7 +55,7 @@
                     <td class="px-6 py-4 whitespace-nowrap font-medium"><?= htmlspecialchars($unidad['nombre'] ?? 'N/A') ?></td>
                     <td class="px-6 py-4 whitespace-nowrap"><?= htmlspecialchars($unidad['empresa_nombre'] ?? 'N/A') ?></td>
                     <td class="px-6 py-4 whitespace-nowrap"><?= htmlspecialchars($unidad['tipo'] ?? 'N/A') ?></td>
-                    <td class="px-6 py-4"><?= htmlspecialchars($unidad['ubicacion'] ?? 'N/A') ?></td>
+                    <td class="px-6 py-4"><?= htmlspecialchars($unidad['direccion'] ?: 'N/A') ?></td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <span class="px-2 py-1 text-xs rounded-full <?= $unidad['activo'] ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800' ?>">
                             <?= $unidad['activo'] ? 'Activa' : 'Inactiva' ?>

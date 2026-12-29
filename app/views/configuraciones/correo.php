@@ -109,6 +109,18 @@
                         <option value="" <?= ($config['smtp_encryption'] ?? '') === '' ? 'selected' : '' ?>>Sin encriptación</option>
                     </select>
                 </div>
+                
+                <!-- Verificación del certificado -->
+                <div>
+                    <label class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                        <input type="checkbox" name="smtp_verificar_certificado" value="1" <?= ($config['smtp_verificar_certificado'] ?? '') === '1' ? 'checked' : '' ?>>
+                        Verificar el certificado del servidor
+                    </label>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Evita que alguien suplante al servidor de correo y capture la contraseña. El Servidor SMTP debe ser
+                        el nombre que aparece en su certificado. Guarda y envía un correo de prueba después de activarlo.
+                    </p>
+                </div>
             </div>
             
             <!-- Sección de prueba -->

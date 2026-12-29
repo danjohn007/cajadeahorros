@@ -25,7 +25,14 @@
         <?php else: ?>
         <div>
             <label for="<?= $nombre ?>" class="block text-sm font-medium text-gray-700 mb-2"><?= $etiqueta ?></label>
-            <?php if ($tipo === 'textarea'): ?>
+            <?php if ($tipo === 'select'): ?>
+            <select id="<?= $nombre ?>" name="<?= $nombre ?>" class="w-full border rounded px-3 py-2" <?= !empty($def[2]) ? 'required' : '' ?> <?= $soloLectura ? 'disabled' : '' ?>>
+                <option value="">Seleccione...</option>
+                <?php foreach ($def[3] as $clave => $texto): ?>
+                <option value="<?= (int)$clave ?>" <?= (string)$clave === $valor ? 'selected' : '' ?>><?= htmlspecialchars($texto) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php elseif ($tipo === 'textarea'): ?>
             <textarea id="<?= $nombre ?>" name="<?= $nombre ?>" rows="3" class="w-full border rounded px-3 py-2" <?= $soloLectura ? 'readonly' : '' ?>><?= $valor ?></textarea>
             <?php else: ?>
             <input type="<?= $tipo ?>" id="<?= $nombre ?>" name="<?= $nombre ?>" value="<?= $valor ?>" class="w-full border rounded px-3 py-2"

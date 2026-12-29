@@ -229,14 +229,21 @@ function hexToRgba($hexColor, $alpha = 1) {
     return "rgba($r, $g, $b, $alpha)";
 }
 
+const ERROR_SMTP_SIN_CIFRAR = 'No se pudo cifrar la conexión con un certificado válido, así que no se enviaron las credenciales. Revisa que el servidor SMTP sea el nombre que aparece en el certificado.';
+
 /**
- * Send email using SMTP configuration from database
- * @param string $to Recipient email
- * @param string $subject Email subject
- * @param string $body Email body (plain text or HTML)
- * @param bool $isHtml Whether body is HTML
- * @return bool|string True on success, error message on failure
+ * Opciones TLS del envío de correo. Con $verificar, el certificado debe ser válido
+ * y estar emitido para el nombre del servidor.
  */
+function contextoSmtp($host, $verificar) {
+    return stream_context_create(['ssl' => [
+        'verify_peer' => $verificar,
+        'verify_peer_name' => $verificar,
+        'allow_self_signed' => !$verificar,
+        'peer_name' => $host
+    ]]);
+}
+
 /** Descarga CSV que Excel abre directo (BOM) y sin ejecutar texto como fórmula */
 function descargarCsv($archivo, array $encabezados, array $filas) {
     header('Content-Type: text/csv; charset=utf-8');
@@ -256,6 +263,14 @@ function celdaSegura($v) {
     return $v !== '' && !is_numeric($v) && strpbrk($v[0], "=+-@\t\r") !== false ? "'" . $v : $v;
 }
 
+/**
+ * Send email using SMTP configuration from database
+ * @param string $to Recipient email
+ * @param string $subject Email subject
+ * @param string $body Email body (plain text or HTML)
+ * @param bool $isHtml Whether body is HTML
+ * @return bool|string True on success, error message on failure
+ */
 function sendSystemEmail($to, $subject, $body, $isHtml = false) {
     $db = Database::getInstance();
     
@@ -270,6 +285,7 @@ function sendSystemEmail($to, $subject, $body, $isHtml = false) {
     $smtpUser = $getConfig('smtp_user');
     $smtpPass = $getConfig('smtp_password');
     $smtpEncryption = $getConfig('smtp_encryption') ?: 'tls';
+    $verificar = $getConfig('smtp_verificar_certificado') === '1';
     $fromEmail = $getConfig('correo_sistema') ?: $smtpUser;
     $fromName = $getConfig('smtp_from_name') ?: 'Sistema Caja de Ahorros';
     
@@ -284,19 +300,9 @@ function sendSystemEmail($to, $subject, $body, $isHtml = false) {
             $secure = 'ssl://';
         }
         
-        // SSL context configuration
-        // Note: Certificate verification is disabled for compatibility with self-signed certificates
-        // commonly used in internal/development SMTP servers. For production environments with
-        // properly signed certificates, consider enabling verification.
-        $context = stream_context_create([
-            'ssl' => [
-                'verify_peer' => false,
-                'verify_peer_name' => false,
-                'allow_self_signed' => true
-            ]
-        ]);
+        $context = contextoSmtp($smtpHost, $verificar);
         
-        $socket = stream_socket_client(
+        $socket = @stream_socket_client(
             $secure . $smtpHost . ':' . $smtpPort,
             $errno,
             $errstr,
@@ -328,17 +334,23 @@ function sendSystemEmail($to, $subject, $body, $isHtml = false) {
             fputs($socket, "STARTTLS\r\n");
             $response = _getSmtpResponse($socket);
             if ($response && substr($response, 0, 3) == '220') {
-                $cryptoEnabled = stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT);
+                $cryptoEnabled = @stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT);
                 if ($cryptoEnabled === false) {
                     // TLS 1.2 failed, try with any TLS method
-                    $cryptoEnabled = stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
+                    $cryptoEnabled = @stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT);
                 }
                 if ($cryptoEnabled) {
                     fputs($socket, "EHLO localhost\r\n");
                     $ehloResponse = _getSmtpResponse($socket);
                 }
                 // If TLS fails, continue without it - some servers allow this
+                // (salvo que se exija certificado: se corta más abajo)
             }
+        }
+        
+        if ($verificar && !$secure && empty($cryptoEnabled)) {
+            fclose($socket);
+            return ERROR_SMTP_SIN_CIFRAR;
         }
         
         // AUTH LOGIN

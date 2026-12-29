@@ -8,6 +8,11 @@ require_once CORE_PATH . '/Controller.php';
 
 class AuthController extends Controller {
     
+    /** Fallos permitidos en la ventana, por correo desde una misma IP y por IP en total */
+    const INTENTOS_POR_CUENTA = 5;
+    const INTENTOS_POR_IP = 20;
+    const MINUTOS_BLOQUEO = 15;
+    
     public function login() {
         // Si ya está autenticado, redirigir al dashboard
         if ($this->isLoggedIn()) {
@@ -29,6 +34,9 @@ class AuthController extends Controller {
             $token = $_POST['csrf_token'] ?? '';
             if (!hash_equals($_SESSION['csrf_token'] ?? '', $token)) {
                 $error = 'Token de seguridad inválido. Por favor, recarga la página.';
+            } elseif ($this->loginBloqueado($email)) {
+                // No se revisa la contraseña: así no se puede seguir probando
+                $error = 'Demasiados intentos fallidos. Espera ' . self::MINUTOS_BLOQUEO . ' minutos e inténtalo de nuevo.';
             } else {
                 // Buscar usuario
                 $user = $this->db->fetch(
@@ -89,7 +97,7 @@ class AuthController extends Controller {
                     // Registrar intento fallido
                     $this->db->insert('bitacora', [
                         'accion' => 'LOGIN_FALLIDO',
-                        'descripcion' => 'Intento de login fallido para: ' . $email,
+                        'descripcion' => $this->descripcionFallo($email),
                         'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
                         'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
                         'fecha' => date('Y-m-d H:i:s')
@@ -103,6 +111,48 @@ class AuthController extends Controller {
             'email' => $email,
             'csrf_token' => $this->csrf_token()
         ]);
+    }
+    
+    private function descripcionFallo($email) {
+        return 'Intento de login fallido para: ' . strtolower($email);
+    }
+    
+    /**
+     * Cuenta los fallos registrados en la bitácora. El límite por correo vale solo para la IP
+     * que falla, así nadie puede dejar bloqueada la cuenta de otra persona desde fuera.
+     */
+    private function loginBloqueado($email) {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+        $desde = date('Y-m-d H:i:s', time() - self::MINUTOS_BLOQUEO * 60);
+        $contar = "SELECT COUNT(*) as total FROM bitacora WHERE accion = 'LOGIN_FALLIDO' AND ip = :ip AND fecha > :desde";
+        
+        $porIp = $this->db->fetch($contar, ['ip' => $ip, 'desde' => $desde])['total'];
+        
+        // Por correo, lo anterior a un acceso correcto desde esa IP ya no cuenta
+        $acceso = $this->db->fetch(
+            "SELECT MAX(b.fecha) as fecha FROM bitacora b
+             JOIN usuarios u ON u.id = b.entidad_id
+             WHERE b.accion = 'LOGIN' AND b.entidad = 'usuarios' AND b.ip = :ip AND LOWER(u.email) = :email",
+            ['ip' => $ip, 'email' => strtolower($email)]
+        )['fecha'] ?? null;
+        $porCuenta = $this->db->fetch(
+            $contar . ' AND descripcion = :descripcion',
+            ['ip' => $ip, 'desde' => max($desde, (string)$acceso), 'descripcion' => $this->descripcionFallo($email)]
+        )['total'];
+        
+        if ($porCuenta < self::INTENTOS_POR_CUENTA && $porIp < self::INTENTOS_POR_IP) {
+            return false;
+        }
+        
+        // Un solo aviso en bitácora por bloqueo, para no llenarla
+        $avisado = $this->db->fetch(
+            "SELECT id FROM bitacora WHERE accion = 'LOGIN_BLOQUEADO' AND ip = :ip AND fecha > :desde LIMIT 1",
+            ['ip' => $ip, 'desde' => $desde]
+        );
+        if (!$avisado) {
+            $this->logAction('LOGIN_BLOQUEADO', 'Acceso bloqueado por intentos fallidos: ' . strtolower($email));
+        }
+        return true;
     }
     
     public function logout() {

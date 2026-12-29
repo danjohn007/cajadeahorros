@@ -303,6 +303,8 @@ $router->add('entidades/editar-unidad/{id}', ['controller' => 'entidades', 'acti
 $router->add('entidades/editar-politica/{id}', ['controller' => 'entidades', 'action' => 'editarPolitica']);
 $router->add('entidades/ver-politica/{id}', ['controller' => 'entidades', 'action' => 'verPolitica']);
 $router->add('entidades/crear-politica', ['controller' => 'entidades', 'action' => 'crearPolitica']);
+$router->add('entidades/crear-empresa', ['controller' => 'entidades', 'action' => 'crearEmpresa']);
+$router->add('entidades/crear-unidad', ['controller' => 'entidades', 'action' => 'crearUnidad']);
 
 // Productos Financieros (Módulo nuevo)
 $router->add('productos-financieros', ['controller' => 'productosFinancieros', 'action' => 'index']);

@@ -11,7 +11,10 @@
         </a>
     </div>
 
-    <div class="bg-white rounded-lg shadow overflow-hidden">
+    <?php require APP_PATH . '/views/cartera/form_liquidacion.php'; ?>
+
+    <h2 class="text-lg font-semibold text-gray-800 mb-3">Operaciones registradas</h2>
+    <div class="bg-white rounded-lg shadow overflow-x-auto">
         <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
                 <tr>
@@ -36,11 +39,11 @@
                         <?= htmlspecialchars($prepago['nombre'] . ' ' . $prepago['apellido_paterno']) ?>
                         <div class="text-xs text-gray-500"><?= htmlspecialchars($prepago['numero_socio'] ?? '') ?></div>
                     </td>
-                    <td class="px-6 py-4 whitespace-nowrap">$<?= number_format($prepago['monto_liquidado'] ?? 0, 2) ?></td>
+                    <td class="px-6 py-4 whitespace-nowrap">$<?= number_format($prepago['total_liquidado'] ?? 0, 2) ?></td>
                     <td class="px-6 py-4 whitespace-nowrap"><?= date('d/m/Y', strtotime($prepago['fecha_liquidacion'])) ?></td>
                     <td class="px-6 py-4 whitespace-nowrap">
                         <span class="px-2 py-1 text-xs rounded-full bg-blue-100 text-blue-800">
-                            <?= htmlspecialchars(ucfirst($prepago['tipo_liquidacion'] ?? 'N/A')) ?>
+                            <?= htmlspecialchars(ucfirst($prepago['tipo'] ?? 'N/A')) ?>
                         </span>
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">

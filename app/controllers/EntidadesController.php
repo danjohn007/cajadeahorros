@@ -292,21 +292,39 @@ class EntidadesController extends Controller {
     }
 
     public function editarEmpresa($id = null) {
-        $this->editarRegistro('empresas_grupo', $id, 'Editar Empresa', 'editar-empresa', 'entidades/empresas', [
+        $this->editarRegistro('empresas_grupo', $id, 'Editar Empresa', 'editar-empresa', 'entidades/empresas', $this->camposEmpresa());
+    }
+
+    public function crearEmpresa() {
+        $this->editarRegistro('empresas_grupo', null, 'Nueva Empresa', 'crear-empresa', 'entidades/empresas', $this->camposEmpresa());
+    }
+
+    public function editarUnidad($id = null) {
+        $this->editarRegistro('unidades_negocio', $id, 'Editar Unidad de Negocio', 'editar-unidad', 'entidades/unidades', $this->camposUnidad());
+    }
+
+    public function crearUnidad() {
+        $this->editarRegistro('unidades_negocio', null, 'Nueva Unidad de Negocio', 'crear-unidad', 'entidades/unidades', $this->camposUnidad());
+    }
+
+    private function camposEmpresa() {
+        return [
             'nombre' => ['Nombre', 'text', true], 'nombre_corto' => ['Nombre corto', 'text'],
             'rfc' => ['RFC', 'text'], 'razon_social' => ['Razón social', 'text'],
             'direccion' => ['Dirección', 'textarea'], 'telefono' => ['Teléfono', 'text'],
             'email' => ['Correo', 'email'], 'sitio_web' => ['Sitio web', 'text'],
             'activo' => ['Activa', 'checkbox']
-        ]);
+        ];
     }
 
-    public function editarUnidad($id = null) {
-        $this->editarRegistro('unidades_negocio', $id, 'Editar Unidad de Negocio', 'editar-unidad', 'entidades/unidades', [
+    private function camposUnidad() {
+        $empresas = $this->db->fetchAll("SELECT id, nombre FROM empresas_grupo ORDER BY nombre");
+        return [
+            'empresa_id' => ['Empresa', 'select', true, array_column($empresas, 'nombre', 'id')],
             'nombre' => ['Nombre', 'text', true], 'clave' => ['Clave', 'text'], 'tipo' => ['Tipo', 'text'],
             'direccion' => ['Dirección', 'textarea'], 'telefono' => ['Teléfono', 'text'],
             'responsable' => ['Responsable', 'text'], 'activo' => ['Activa', 'checkbox']
-        ]);
+        ];
     }
 
     public function editarPolitica($id = null) {
@@ -335,10 +353,17 @@ class EntidadesController extends Controller {
      * Formulario genérico de alta, edición o consulta de un registro
      */
     private function editarRegistro($tabla, $id, $titulo, $accion, $volver, $campos, $soloLectura = false) {
-        $alta = $accion === 'crear-politica';
-        $registro = $alta
-            ? ['producto_id' => (int)($_GET['producto_id'] ?? $_POST['producto_id'] ?? 0), 'activo' => 1]
-            : $this->db->fetch("SELECT * FROM {$tabla} WHERE id = ?", [$id]);
+        $alta = strpos($accion, 'crear-') === 0;
+        if (!$alta) {
+            $registro = $this->db->fetch("SELECT * FROM {$tabla} WHERE id = ?", [$id]);
+        } else {
+            $registro = ['activo' => 1];
+            if ($accion === 'crear-politica') {
+                $registro['producto_id'] = (int)($_GET['producto_id'] ?? $_POST['producto_id'] ?? 0);
+            } elseif ($accion === 'crear-unidad') {
+                $registro['empresa_id'] = (int)($_GET['empresa_id'] ?? 0);
+            }
+        }
 
         if (!$registro) {
             $this->setFlash('error', 'Registro no encontrado');
@@ -363,9 +388,14 @@ class EntidadesController extends Controller {
                     if (!empty($def[2]) && $datos[$campo] === null) {
                         throw new InvalidArgumentException('Capture el campo ' . $def[0]);
                     }
+                    if ($def[1] === 'select' && $datos[$campo] !== null && !isset($def[3][$datos[$campo]])) {
+                        throw new InvalidArgumentException('Elija una opción válida en ' . $def[0]);
+                    }
                 }
                 if ($alta) {
-                    $datos['producto_id'] = $registro['producto_id'] ?: null;
+                    if ($accion === 'crear-politica') {
+                        $datos['producto_id'] = $registro['producto_id'] ?: null;
+                    }
                     $id = $this->db->insert($tabla, $datos);
                 } else {
                     $this->db->update($tabla, $id, $datos);
